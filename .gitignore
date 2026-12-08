@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.sites-runtime/
+web/public/assets/
+web/src/generated/
+__pycache__/
+*.tsbuildinfo
+.DS_Store

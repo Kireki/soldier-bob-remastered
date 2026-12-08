@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Soldier Bob: run, jump, and send enemy rockets back with your helmet." />
+    <meta name="theme-color" content="#141b20" />
+    <title>Soldier Bob</title>
+    <link rel="icon" type="image/png" href="/assets/Visual/ICON.png" />
+  </head>
+  <body>
+    <main id="field" aria-label="Soldier Bob game">
+      <div id="game" role="application" aria-label="Game field. Move with A and D or arrow keys. Jump with Space. Escape pauses."></div>
+      <div id="hud" aria-label="Game information">
+        <div class="brand">SOLDIER BOB <span>PRACTICE FIELD</span></div>
+        <div class="scoreboard"><span>FIELD SCORE</span><strong id="score">000000</strong></div>
+        <div class="actions"><button id="sound-button" type="button" aria-pressed="false">Sound on</button><button id="pause-button" type="button">Pause</button></div>
+      </div>
+      <div id="start-screen" class="screen">
+        <section class="panel" aria-labelledby="start-title">
+          <span class="eyebrow">ONE SOLDIER. A VERY GOOD HELMET.</span>
+          <h1 id="start-title">SOLDIER<br />BOB</h1>
+          <p>Run. Jump. Send them back.</p>
+          <div class="instructions"><span><kbd>A</kbd><kbd>D</kbd> Move</span><span><kbd>Space</kbd> Jump</span></div>
+          <button id="start-button" class="primary" disabled>Loading the field…</button>
+          <p id="status-text" class="note">Bounce rockets with your helmet. Respawn and try again.</p>
+        </section>
+      </div>
+      <div id="pause-screen" class="screen" hidden>
+        <section class="panel compact" aria-labelledby="pause-title">
+          <span class="eyebrow">TAKE A BREATHER</span><h2 id="pause-title">FIELD PAUSED</h2>
+          <p>Your helmet can wait.</p>
+          <button id="resume-button" class="primary">Resume</button>
+          <button id="restart-button" class="secondary">Restart field</button>
+        </section>
+      </div>
+      <div id="field-message" role="status" aria-live="polite"></div>
+      <footer><span><kbd>A</kbd><kbd>D</kbd> / arrows <b>MOVE</b></span><span><kbd>Space</kbd> / W <b>JUMP</b></span><span><kbd>Esc</kbd> pause</span><span><kbd>R</kbd> restart</span><span class="returns"><b id="returns">0</b> rockets returned</span></footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Soldier Bob browser remaster roadmap
 
-Status: baseline specification delivered for review; browser implementation has not started.
+Status: baseline capture committed; original-art playable browser core implemented and ready for mechanics review.
 
 ## Goal and agreed scope
 
@@ -76,6 +76,8 @@ Deliverables:
 Acceptance: every original mechanic has a clear browser specification, with uncertain physics values and behaviors explicitly identified.
 
 ### 2. Build the playable core
+
+Implemented for review: [core guide](docs/PLAYABLE_CORE.md) and [stage 2 plan](docs/plans/02-playable-core.md).
 
 Deliverables:
 
