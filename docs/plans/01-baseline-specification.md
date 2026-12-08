@@ -1,6 +1,6 @@
 # Deliverable 1 plan: baseline specification
 
-Status: planned; specification production has not started.
+Status: static capture completed on 2026-12-08; specification and references are ready for owner review.
 
 Scope confirmed on 2026-12-08: document the baseline first. Plan the playable browser core after reviewing this specification.
 
@@ -123,3 +123,12 @@ These findings guide the capture work; they do not replace the completed, cross-
 This work produces documentation, extracted reference data, and supporting inspection material. The browser project, gameplay implementation, redesigned controls, new art, balance changes, and deployment belong to later deliverables.
 
 Questions for the owner should be raised only when available evidence cannot resolve a material ambiguity. Existing decisions about gameplay fidelity, sprite recognition, and desktop-first delivery remain settled.
+
+## Delivery record
+
+- Main reference: [baseline specification](../BASELINE_SPEC.md).
+- Extracted data: [scene and settings](../baseline/scene.json), [asset inventory and animation data](../baseline/assets.json).
+- References: [arena geometry](../baseline/reference/arena-layout.svg), [original sprite sheets](../baseline/reference/original-sprites.svg).
+- Reproduction and limitations: [capture instructions](../baseline/README.md).
+- Read-only extraction and seven integrity checks pass; all 358 original-file hashes remain unchanged.
+- Original executable behavior remains unverified. Owner review is pending; browser-core planning follows that review.

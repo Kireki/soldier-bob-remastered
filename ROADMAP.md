@@ -1,6 +1,6 @@
 # Soldier Bob browser remaster roadmap
 
-Status: agreed direction; implementation has not started.
+Status: baseline specification delivered for review; browser implementation has not started.
 
 ## Goal and agreed scope
 
@@ -63,6 +63,8 @@ Pin dependency versions when the implementation begins. Choose performance and l
 ## Milestones
 
 ### 1. Capture the original
+
+Static capture delivered: [baseline specification](docs/BASELINE_SPEC.md). Owner review is pending.
 
 Deliverables:
 
