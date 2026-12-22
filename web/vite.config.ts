@@ -6,6 +6,9 @@ export default defineConfig({
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   build: {
     outDir: '../dist', emptyOutDir: true,
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'phaser', test: /node_modules\/phaser/ }] } } },
+    rolldownOptions: {
+      input: { game: new URL('index.html', import.meta.url).pathname, reference: new URL('art-review.html', import.meta.url).pathname },
+      output: { codeSplitting: { groups: [{ name: 'phaser', test: /node_modules\/phaser/ }] } },
+    },
   },
 });

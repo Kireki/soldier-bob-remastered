@@ -12,7 +12,7 @@
     <main id="field" aria-label="Soldier Bob game">
       <div id="game" role="application" aria-label="Game field. Move with A and D or arrow keys. Jump with Space. Escape pauses."></div>
       <div id="hud" aria-label="Game information">
-        <div class="brand">SOLDIER BOB <span>PRACTICE FIELD</span></div>
+        <div class="brand">SOLDIER BOB <span>REMASTER / PRACTICE FIELD</span></div>
         <div class="scoreboard"><span>FIELD SCORE</span><strong id="score">000000</strong></div>
         <div class="actions"><button id="sound-button" type="button" aria-pressed="false">Sound on</button><button id="pause-button" type="button">Pause</button></div>
       </div>
@@ -35,6 +35,7 @@
         </section>
       </div>
       <div id="field-message" role="status" aria-live="polite"></div>
+      <nav class="review-controls" aria-label="Artwork and effects"><button id="art-button" type="button" aria-pressed="false">Art: Remaster</button><button id="effects-button" type="button" aria-pressed="false">Effects: Full</button><a href="./art-review.html" target="_blank" rel="noopener">Art reference ↗</a></nav>
       <footer><span><kbd>A</kbd><kbd>D</kbd> / arrows <b>MOVE</b></span><span><kbd>Space</kbd> / W <b>JUMP</b></span><span><kbd>Esc</kbd> pause</span><span><kbd>R</kbd> restart</span><span class="returns"><b id="returns">0</b> rockets returned</span></footer>
     </main>
     <script type="module" src="/src/main.ts"></script>

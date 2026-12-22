@@ -1,15 +1,15 @@
 # Soldier Bob browser remaster roadmap
 
-Status: baseline capture committed; original-art playable browser core implemented and ready for mechanics review.
+Status: baseline and playable browser core implemented; representative visual upgrade slice implemented and ready for art-direction review.
 
 ## Goal and agreed scope
 
-Create a browser version of Soldier Bob that preserves the original survival-for-score gameplay while improving controls, balance, feedback, and presentation. Returning players should immediately recognize Bob, the enemies, aircraft, and arena as upgraded versions of the originals.
+Create a browser version of Soldier Bob that preserves the original survival-for-score gameplay while improving controls, balance, feedback, and presentation. Retain the game's character and military imagery while allowing revised proportions, silhouettes and aircraft perspective where they improve personality and readability.
 
 Decisions agreed on 2026-12-08:
 
 - Preserve the core gameplay: running, jumping, stomping enemies, deflecting rockets with Bob's helmet, and triggering artillery through ammo boxes.
-- Upgrade the pixel art while keeping the original sprites unmistakably recognizable.
+- Upgrade the pixel art with room to reinterpret the original shapes. Bob remains a square blob under an olive helmet; troops can become rounder and taller, and aircraft can use revised wing shapes and depth.
 - Launch for desktop browsers with keyboard controls first.
 - Add mobile touch support as a later milestone.
 
@@ -42,7 +42,7 @@ These findings come from source, asset, scene metadata, and build-setting inspec
 
 ### Visual continuity
 
-- Preserve defining silhouettes and features: Bob's oversized olive helmet, helmet band, compact body, enemy shapes, and skull-marked aircraft.
+- Preserve the key visual cues: Bob's oversized olive helmet, helmet band and square blob body, round helmeted troops with expressive rolling motion, and skull-marked aircraft. Exact original silhouettes are flexible.
 - Retain the palette's recognizable peach, brown, blue, olive, and dark aircraft colors.
 - Establish consistent pixel density, deliberate outlines, clearer shading, and cohesive environmental detail.
 - Add expression through running, takeoff, landing, stomping, helmet impacts, explosions, and respawning.
@@ -88,6 +88,8 @@ Deliverables:
 Acceptance: all core interactions work; movement is responsive and consistent across frame rates; a player can intentionally deflect rockets, stomp enemies, and cross gaps reliably.
 
 ### 3. Establish the visual upgrade
+
+Implemented for review: [visual slice and art direction](docs/VISUAL_UPGRADE.md) and [stage 3 plan](docs/plans/03-visual-upgrade.md). The playable build includes an original/remaster artwork switch and a side-by-side reference sheet.
 
 Deliverables:
 

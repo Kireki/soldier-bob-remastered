@@ -12,7 +12,8 @@ export type Enemy = Actor;
 export type Plane = Actor & { health: number; nextRocket: number; nextEnemy: number };
 export type Rocket = Actor & { returned: boolean; ignorePlayerUntil: number };
 export type Artillery = Actor;
-export type GameEvent = Vec & { type: 'jump' | 'stomp' | 'deflect' | 'hit' | 'explosion' | 'shot' | 'plane-destroyed' };
+type ContactEvent = Vec & { type: 'jump' | 'stomp' | 'deflect' | 'hit' | 'explosion' | 'shot' };
+export type GameEvent = ContactEvent | (Vec & { type: 'plane-destroyed'; id: number; facing: number });
 export type Box = Vec & { halfX: number; halfY: number };
 export type Contact = { depth: number; normal: Vec };
 export const STEP = 1 / 120;
@@ -157,12 +158,13 @@ export class Simulation {
     return { x: plane.x + b.offsetX * -plane.facing, y: plane.y + b.offsetY, halfX: b.halfX, halfY: b.halfY };
   }
   helmet(): Vec { return { x: this.player.x, y: this.player.y + TUNING.helmetOffsetY }; }
-  private emit(type: GameEvent['type'], position: Vec) { this.events.push({ type, x: position.x, y: position.y }); }
+  private emit(type: ContactEvent['type'], position: Vec) { this.events.push({ type, x: position.x, y: position.y }); }
   drainEvents(): GameEvent[] { const events = this.events; this.events = []; return events; }
   destroyPlane(plane: Plane): boolean {
     if (!plane.alive) return false;
     plane.alive = false; this.score += 800; this.destroyedPlanes++;
-    this.emit('plane-destroyed', plane); return true;
+    this.events.push({ type: 'plane-destroyed', id: plane.id, x: plane.x, y: plane.y, facing: plane.facing });
+    return true;
   }
   hitPlayer(): boolean {
     const player = this.player;

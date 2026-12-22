@@ -70,6 +70,7 @@ test('enemy side contact triggers one practice hit', () => {
 test('destroyed aircraft cannot score or spawn again', () => {
   const s = fresh(); s.spawning = true; const p = s.addPlane(0, 12, 1);
   assert.equal(s.destroyPlane(p), true); assert.equal(s.destroyPlane(p), false);
+  assert.deepEqual(s.drainEvents(), [{ type: 'plane-destroyed', id: p.id, x: 0, y: 12, facing: 1 }]);
   advance(s, 1.5); assert.equal(s.score, 800); assert.equal(s.rockets.length, 0); assert.equal(s.enemies.length, 0);
 });
 test('artillery damages the struck plane, once per shot, through three health', () => {

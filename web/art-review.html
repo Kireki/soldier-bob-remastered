@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><link rel="icon" type="image/png" href="/assets/Visual/ICON.png" /><title>Soldier Bob · Art reference</title></head>
+<body>
+  <main>
+    <header><div><span class="eyebrow">SOLDIER BOB / STAGE 03</span><h1>A familiar helmet.<br>A fresh coat of pixels.</h1><p>Square-blob Bob, round helmeted troops and aircraft with layered wings. The visual slice, beside the original.</p></div><a href="./">← Play the field</a></header>
+    <section class="palette" aria-label="Shared remaster palette"></section>
+    <div class="bar"><h2>At gameplay scale</h2><label><input id="animate" type="checkbox" /> Animate frames</label></div>
+    <p class="note">Sizes match the 1280 × 720 game view. Fine character accents stay crisp; aircraft use a coarser two-pixel grid. All enlargement uses nearest-neighbor sampling.</p>
+    <div class="columns"><span>ORIGINAL</span><span>REMASTER</span></div>
+    <section id="actors" aria-label="Original and remastered actors"></section>
+    <h2>Pixel construction</h2><p class="note">Bob at native size (32 × 32) and 4×. His helmet overhangs the body by two pixels on each side. Turn on Animate frames to watch the march at both sizes.</p>
+    <section id="native" class="native"></section>
+    <h2>Bob’s march</h2><p class="note">Bob shifts one pixel to either side as his weight transfers between boots. His helmet stays level and at least one sole stays planted.</p>
+    <section id="bob-cycle" class="native cycle" aria-label="Seven frames of Bob’s march"></section>
+    <h2>The troop spin</h2><p class="note">The eyes travel and the boots cross beneath a steady helmet. The six poses are shown at 3× in playback order.</p>
+    <section id="troop-cycle" class="native cycle" aria-label="Six frames of the restored troop spin"></section>
+    <h2>Aircraft in flight</h2><p class="note">Watch the wings and the two exhaust streams over one banking cycle. The fuselage stays level across all eight frames, shown at native size.</p>
+    <section id="plane-cycle" class="native cycle" aria-label="Eight frames of the aircraft in flight"></section>
+    <h2>Rocket exhaust</h2><p class="note">The nose holds its line as the exhaust flares and contracts. All four frames are shown at 3×.</p>
+    <section id="rocket-cycle" class="native cycle" aria-label="Four frames of the rocket"></section>
+    <section id="explosions" aria-label="Explosion previews">
+      <div class="bar"><h2>Explosions</h2><button id="replay-blast" type="button">Replay both</button></div>
+      <p class="note">A rocket impact burns out in 0.45 seconds. Six staggered bursts spread across an aircraft, with the last embers trailing off after 0.74 seconds.</p>
+      <div class="blasts">
+        <figure><canvas width="560" height="264" aria-label="Rocket impact"></canvas><figcaption>ROCKET IMPACT</figcaption></figure>
+        <figure><canvas width="560" height="264" aria-label="Aircraft destruction"></canvas><figcaption>AIRCRAFT DESTRUCTION</figcaption></figure>
+      </div>
+    </section>
+    <h2>The two shores</h2><p class="note">Peach sky, brown soil and blue water remain. Layered mountains and trees sit behind the action; the highlighted landing line follows the original collision surfaces.</p>
+    <section id="environment" aria-label="Representative environment comparison"></section>
+    <p class="note closing">Art direction slice for review. Artillery and the remaining asset set continue in stage 4. Use the in-game Art switch to compare an identical simulation state.</p>
+  </main>
+  <script type="module" src="/src/art-review.ts"></script>
+</body>
+</html>

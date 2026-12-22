@@ -17,3 +17,23 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visibl
 footer{position:absolute;bottom:0;inset-inline:0;min-height:45px;padding:12px 22px;display:flex;align-items:center;gap:22px;background:#121d21ee;color:#d4d7c5;font-size:14px;z-index:2}footer>span{display:flex;align-items:center;gap:5px}footer b{font-size:12px;letter-spacing:1px;font-weight:normal}.returns{margin-left:auto;color:#f3d9a8}.returns b{font:18px BobPixel,monospace;letter-spacing:0}
 #field-message{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);padding:10px 18px;background:#182428ed;border:1px solid #ffe0a255;text-align:center;color:#fff1cf;font-size:16px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:3;white-space:nowrap}#field-message.visible{opacity:1}
 @media(max-width:850px){#hud{inset:10px 12px auto}.brand{font-size:14px}.brand span{font-size:12px;letter-spacing:1px}.scoreboard{min-width:140px;padding:7px 12px}.scoreboard strong{font-size:19px}.actions button{font-size:12px;padding:8px}.panel{padding:22px;max-width:380px}h1{font-size:32px;margin:16px 0}.panel p{margin:8px 0 12px}.instructions{margin:12px 0}.primary{margin-top:14px}.panel .note{margin-top:12px}footer{gap:12px;padding:10px 12px;font-size:14px}.returns{display:none}}
+
+/* Stage 3 field-equipment treatment. Keep score and controls on quiet opaque plates. */
+:root{background:#182326;color:#f8eaca}
+.brand{border-left:4px solid #687a43;padding:3px 0 3px 12px;font-size:17px;color:#263332;text-shadow:0 2px #ffd6a2}
+.brand span{font-family:Arial,sans-serif;font-size:10px;letter-spacing:2px;color:#5e5143}
+.scoreboard{border-color:#202c30;border-top:3px solid #a5b75f;background:#263536;padding:9px 22px 10px;box-shadow:0 4px #202c3033}
+.scoreboard>span{font-size:10px;color:#c2c6a9;letter-spacing:3px}.scoreboard strong{color:#fff0bd}
+.actions button,.review-controls button,.review-controls a{border:1px solid #728271;border-bottom:3px solid #17282a;background:#283b39;color:#fff0bd;padding:9px 12px;text-decoration:none;font:12px Arial,sans-serif;cursor:pointer}
+.actions button:hover,.review-controls button:hover,.review-controls a:hover{background:#49604b}
+.review-controls{position:absolute;left:22px;top:82px;display:flex;gap:6px;z-index:3;align-items:stretch}
+.review-controls button[aria-pressed=true]{border-top-color:#edb75b;color:#edb75b}
+.panel{background:#253536f7;border:2px solid #172629;border-top:4px solid #a5b75f;box-shadow:0 8px #17262980,0 0 0 6px #fff0bd12}
+.eyebrow{color:#c3cb9d;font-size:10px;letter-spacing:2px}
+.primary{background:#e5b16a;box-shadow:0 4px #0e2225;border-color:#1d2e31;color:#263332}.primary:hover{background:#fff0bd}
+.panel .note{color:#c5c6b0}
+footer{background:#253536f5;border-top:2px solid #687a43;min-height:44px;font-size:12px}
+kbd{background:#3e503a;border-color:#82916b;font-size:11px}
+#field-message{background:#253536;border-color:#82916b;border-left:3px solid #edb75b;font-size:13px}
+@media(max-width:850px){.review-controls{left:12px;top:68px;gap:4px}.review-controls button,.review-controls a{font-size:10px;padding:6px}.brand{font-size:12px}.brand span{font-size:9px;letter-spacing:1px}.scoreboard{min-width:125px}.actions button{font-size:11px;padding:7px}}
+@media(prefers-reduced-motion:reduce){#field-message{transition:none}}

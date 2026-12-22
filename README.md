@@ -1,6 +1,6 @@
 # Soldier Bob
 
-A desktop browser remake of the original Soldier Bob. The current build is the stage 2 practice core: original artwork and arena, responsive platforming, enemy stomps, automatic helmet returns, aircraft drops, and artillery.
+A desktop browser remake of the original Soldier Bob. The current build adds the stage 3 visual slice to the practice core: upgraded Bob, Gumbo, skull aircraft, rockets, layered scenery, animated water, and impact feedback. Platforming, stomps, automatic helmet returns, aircraft drops, artillery, and the original arena geometry remain the playable foundation.
 
 ## Run locally
 
@@ -22,6 +22,8 @@ Open the Local URL printed by Vite (normally `http://127.0.0.1:5173/`). Asset pr
 | F2, development build only | Show collision geometry |
 
 Land on enemies from above. Meet incoming rockets with the top of Bob's helmet to send them back. Bumping either artillery assembly fires upward. Practice hits respawn Bob; the full lives/game-over flow is a later milestone.
+
+Use **Art: Remaster / Original** to compare the artwork during the same run. **Effects: Full / Reduced** controls sparks, landing motion and animated water; the initial setting respects the system's reduced-motion preference. **Art reference** opens the side-by-side actor, pixel-construction and environment sheet at `/art-review.html`.
 
 ## Verify and build
 
@@ -47,5 +49,7 @@ This uses installed Google Chrome on macOS, runs development and production chec
 - [Baseline specification](docs/BASELINE_SPEC.md)
 - [Playable-core implementation and review guide](docs/PLAYABLE_CORE.md)
 - [Stage 2 plan](docs/plans/02-playable-core.md)
+- [Visual slice and art direction](docs/VISUAL_UPGRADE.md)
+- [Stage 3 plan](docs/plans/03-visual-upgrade.md)
 
-`web/src/simulation.ts` owns fixed-step game rules. `web/src/main.ts` renders the original assets with Phaser and connects controls/audio/UI. `tools/prepare_web_assets.mjs` derives browser inputs from the baseline capture and verifies original media hashes. Generated `web/public/assets/`, `web/src/generated/`, dependencies, and `dist/` are ignored; do not edit the generated directories.
+`web/src/simulation.ts` owns fixed-step game rules. `web/src/main.ts` connects Phaser rendering, controls, audio and UI. `web/src/art.ts` authors the remaster's pixel textures and scenery, shared with the reference sheet; `web/src/feedback.ts` draws the bounded impact particles. `tools/prepare_web_assets.mjs` derives browser inputs from the baseline capture and verifies original media hashes. Generated `web/public/assets/`, `web/src/generated/`, dependencies, and `dist/` are ignored; do not edit the generated directories.
