@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Simulation, FixedClock, MAX_GRIT, GRIT_RECOVERY_SECONDS, STEP, boxPolygon, reflect } from './simulation.ts';
-const config = JSON.parse(readFileSync(new URL('./generated/baseline.json', import.meta.url))).config;
+const config = JSON.parse(readFileSync(new URL('./game-data.json', import.meta.url))).config;
 function fresh(difficulty, seed) { const s = new Simulation(config, seed, difficulty); s.spawning = false; s.enemies = []; return s; }
 function advance(s, seconds, move = 0, jump = false) {
   for (let i = 0; i < Math.round(seconds / STEP); i++) { s.step(STEP, { move, jump: jump && i === 0 }); s.drainEvents(); }

@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the Local URL printed by Vite (normally `http://127.0.0.1:5173/`). Asset preparation runs automatically. The original Unity project in `baseline/` is unchanged.
+Open the Local URL printed by Vite (normally `http://127.0.0.1:5173/`). The game data and media are included in the checkout. The [original Unity project](https://github.com/Kireki/soldier-bob-remastered/tree/5c79bf19d2c2c48df356208af0be1d013a431925/baseline) remains available in Git history.
 
 Choose your graphics on the title screen. Press **Start**, then select **Modern** or **Classic** to begin playing. The picker focuses Modern on first launch and the last mode played on later visits. **Back** or **Esc** returns to the title. **How to play** covers both modes in one guide.
 
@@ -42,7 +42,7 @@ npm run build
 npm run preview
 ```
 
-The build includes type checking and creates `dist/`. Tests and checks prepare their required inputs automatically.
+The build includes type checking and creates `dist/`. Tests verify the game rules and media paths.
 
 With the dev server running and a production build available, run the real-browser checks in a second terminal:
 
@@ -71,4 +71,4 @@ The expected project URL is `https://kireki.github.io/soldier-bob-remastered/`. 
 - [Visual slice and art direction](docs/VISUAL_UPGRADE.md)
 - [Stage 3 plan](docs/plans/03-visual-upgrade.md)
 
-`web/src/simulation.ts` owns fixed-step game rules. `web/src/main.ts` connects Phaser rendering, controls, audio and UI. `web/src/art.ts` authors the remaster's pixel textures and scenery, shared with the reference sheet; `web/src/feedback.ts` draws the bounded impact particles. `tools/prepare_web_assets.mjs` derives browser inputs from the baseline capture and verifies original media hashes. Generated `web/public/assets/`, `web/src/generated/`, dependencies, and `dist/` are ignored; do not edit the generated directories.
+`web/src/simulation.ts` owns fixed-step game rules. `web/src/main.ts` connects Phaser rendering, controls, audio and UI. `web/src/art.ts` authors the remaster's pixel textures and scenery, shared with the reference sheet; `web/src/feedback.ts` draws the bounded impact particles. The [game manifest](web/src/game-data.json) describes the clips, sprite frames, camera and level geometry. Its media paths resolve against [the web assets](web/public/assets/).

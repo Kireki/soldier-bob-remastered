@@ -1,4 +1,4 @@
-import baseline from './generated/baseline.json';
+import baseline from './game-data.json';
 import { actorSheets, ANIMATION_SPEED, ART_LABELS, CYCLES, cycleFrame, PALETTE, sampleAnimation, scenery, terrain, TROOP_HEIGHT_SCALE, turretFrame, water } from './art.ts';
 import './art-review.css';
 import { burstFrame, impactBurst, planeBursts } from './feedback.ts';

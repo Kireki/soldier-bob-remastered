@@ -15,7 +15,7 @@ Decisions agreed on 2026-12-08:
 
 ## Baseline findings
 
-The original project is preserved in `baseline/`. It uses Unity 4.3.1 and UnityScript. Its scripts are reference material for a fresh browser implementation.
+The [original project](https://github.com/Kireki/soldier-bob-remastered/tree/5c79bf19d2c2c48df356208af0be1d013a431925/baseline) is preserved in Git history. It uses Unity 4.3.1 and UnityScript. Its scripts are reference material for a fresh browser implementation.
 
 The main loop is:
 
@@ -52,7 +52,7 @@ These findings come from source, asset, scene metadata, and build-setting inspec
 
 ## Technical direction
 
-Build a fresh TypeScript application with Phaser 4 and Vite alongside `baseline/`. Keep the original project unchanged as the reference archive.
+Build the TypeScript application with Phaser 4 and Vite. Keep the web game independent of the Unity archive.
 
 Use lightweight platformer physics with explicit helmet and projectile collision handling. Keep gameplay rules and tuning data separate from presentation, and use a fixed simulation step so movement does not depend on rendering frame rate.
 

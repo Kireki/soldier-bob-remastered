@@ -2,7 +2,7 @@
 
 Status: complete for static review, 2026-12-08. Owner review is pending. No original executable was run during this capture.
 
-This describes the saved original project in `baseline/`, including its quirks. It is the reference for later browser-core planning. It does not silently substitute proposed fixes, upgraded controls, or new artwork for original behavior.
+This describes the [archived Unity project](https://github.com/Kireki/soldier-bob-remastered/tree/5c79bf19d2c2c48df356208af0be1d013a431925/baseline), including its quirks. Paths beginning with `baseline/` refer to that revision. It is the reference for later browser-core planning. It does not silently substitute proposed fixes, upgraded controls, or new artwork for original behavior.
 
 ## Evidence and reproduction
 
@@ -16,7 +16,7 @@ The capture covers **47 serialized source files / 509 objects, 139 source assets
 - [Original sprite reference](baseline/reference/original-sprites.svg): unmodified original PNG sheets embedded at display scale.
 - [Capture instructions](baseline/README.md): regeneration, validation, supported format, and limitations.
 
-Primary sources are the saved gameplay scene [1level.unity](../baseline/Assets/1level.unity), the [prefabs](../baseline/Assets/Prefabs), [project settings](../baseline/ProjectSettings), scripts linked below, and [cached imports](../baseline/Library/metadata). All binary object IDs below are scoped to their source file. Missing `.meta` files are compensated for by `Library/guidmapper` and the cached importer records; these caches should remain with the reference archive.
+Primary sources are the saved gameplay scene [1level.unity](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/1level.unity), the [prefabs](https://github.com/Kireki/soldier-bob-remastered/tree/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Prefabs), [project settings](https://github.com/Kireki/soldier-bob-remastered/tree/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/ProjectSettings), scripts linked below, and [cached imports](https://github.com/Kireki/soldier-bob-remastered/tree/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Library/metadata). All binary object IDs below are scoped to their source file. Missing `.meta` files are compensated for by `Library/guidmapper` and the cached importer records; these caches should remain with the reference archive.
 
 ## Project and scene flow [V]
 
@@ -30,7 +30,7 @@ The saved scenes use Unity 4.3.1f1; some earlier prefabs, animations, and materi
 | 3 | Options | Music toggle persists `muted`; tutorial opens 4; Return opens 0. |
 | 4 | howTo | Shows tutorial images 1, 2, and 3 sequentially; the final click returns to Options (3). |
 
-Evidence: [menuText.js](../baseline/Assets/Scripts/menuText.js), [gameOverText.js](../baseline/Assets/Scripts/gameOverText.js), [optionsText.js](../baseline/Assets/Scripts/optionsText.js), [changeTutorPic.js](../baseline/Assets/Scripts/changeTutorPic.js), and `EditorBuildSettings.asset` object 1.
+Evidence: [menuText.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/menuText.js), [gameOverText.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/gameOverText.js), [optionsText.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/optionsText.js), [changeTutorPic.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/changeTutorPic.js), and `EditorBuildSettings.asset` object 1.
 
 There is one gameplay arena and no scripted win condition, timed end, level progression, upgrades, or increasing spawn rate. The loop is movement/jumping -> avoiding hazards and exploiting enemies/artillery -> accumulating score -> death/respawn -> game over -> retry. Survival time itself gives no points: `IncreasePoints` is commented out.
 
@@ -63,7 +63,7 @@ Bob's main body box is 2×1.71 local units centered at (0,-0.39), with a second 
 
 ## Input and Bob's movement [V]
 
-Evidence: [characterMovement.js](../baseline/Assets/Scripts/characterMovement.js), scene script object 245825783/body 245825782, and `InputManager.asset` object 1.
+Evidence: [characterMovement.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/characterMovement.js), scene script object 245825783/body 245825782, and `InputManager.asset` object 1.
 
 | Input | Actual original behavior |
 | --- | --- |
@@ -84,7 +84,7 @@ The flag named `olegSmelov` starts true, becomes false when jumping, and resets 
 
 ### Ground enemy
 
-Evidence: [enemyMovement.js](../baseline/Assets/Scripts/enemyMovement.js), [enemyHelmetReaction.js](../baseline/Assets/Scripts/enemyHelmetReaction.js), scene enemy object 2116307496, and `enemy.prefab`.
+Evidence: [enemyMovement.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/enemyMovement.js), [enemyHelmetReaction.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/enemyHelmetReaction.js), scene enemy object 2116307496, and `enemy.prefab`.
 
 One enemy is already placed in the scene. The saved enemy speed is **2**, overriding the script default 1; it initially faces left. Each fixed step while active, the script assigns velocity `(±2, 0)`, repeatedly resetting vertical velocity. Its body has mass 10, no linear drag, gravity scale **60**, and fixed rotation. Grounded/falling behavior should not be inferred from gravity alone because the script writes vertical velocity every step.
 
@@ -94,7 +94,7 @@ A Player collision received by the enemy's body script plays an explosion, sets 
 
 ### Aircraft
 
-Evidence: [planeCreate.js](../baseline/Assets/Scripts/planeCreate.js), [planeFly.js](../baseline/Assets/Scripts/planeFly.js), [spawnRocket.js](../baseline/Assets/Scripts/spawnRocket.js), [spawnEnemy.js](../baseline/Assets/Scripts/spawnEnemy.js), and `plein.prefab` script objects 11400000/11400002/11400004.
+Evidence: [planeCreate.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/planeCreate.js), [planeFly.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/planeFly.js), [spawnRocket.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/spawnRocket.js), [spawnEnemy.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/spawnEnemy.js), and `plein.prefab` script objects 11400000/11400002/11400004.
 
 Aircraft spawn from either fixed side with roughly equal random probability. The left-spawned plane sets `facingRight=true`; right-spawned planes retain false. Movement adds ±0.1 to world x each fixed step: approximately **5 units/second at the saved 50 Hz timestep** [I, arithmetic]. The aircraft body has mass 1 and zero gravity; its root BoxCollider2D is a trigger. Its root scale is approximately 3.90064; the 464×256 source frame makes it much larger than Bob.
 
@@ -104,7 +104,7 @@ A rocket blast sends `Die` directly, bypassing aircraft health. Artillery uses `
 
 ### Rockets and helmet response
 
-Evidence: [seekPlayer.js](../baseline/Assets/Scripts/seekPlayer.js), [bounceRocket.js](../baseline/Assets/Scripts/bounceRocket.js), `rocket.prefab` scripts 11400000/11400002 and body 5000000, plus `rocket.physicsMaterial2D` object 6200000.
+Evidence: [seekPlayer.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/seekPlayer.js), [bounceRocket.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/bounceRocket.js), `rocket.prefab` scripts 11400000/11400002 and body 5000000, plus `rocket.physicsMaterial2D` object 6200000.
 
 The rocket body has mass approximately 0.9, zero drag, zero gravity, scale approximately 0.65, and saved targeting factor approximately **6.97**. On spawn it finds Bob and applies force `(Bob.x−rocket.x, Bob.y−rocket.y−2) × speed × 5` once. The force depends on launch distance. Its orientation uses an atan division and quadrant adjustment; there is no continuous steering update.
 
@@ -114,7 +114,7 @@ Any non-helmet collision, or any trigger callback, stops the rocket, sets `explo
 
 ### Ammo-box/artillery assemblies and projectiles
 
-Evidence: [shootAmmo.js](../baseline/Assets/Scripts/shootAmmo.js), [bulletPropel.js](../baseline/Assets/Scripts/bulletPropel.js), `ammoBox.prefab`, and `bullet.prefab`.
+Evidence: [shootAmmo.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/shootAmmo.js), [bulletPropel.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/bulletPropel.js), `ammoBox.prefab`, and `bullet.prefab`.
 
 The two assemblies contain a static/kinematic `wall`, a top surface, a dynamic `icon` using the turret sprites, and a `shuter` tagged `spawnBullet`. The icon is linked to the wall with a vertical SliderJoint2D constrained to translation 0–0.3, without a motor. It is a reusable collision-operated mechanism; the code does not consume an ammo pickup.
 
@@ -167,7 +167,7 @@ Y means the layer pair is enabled; N means filtered out. Colliders still need ap
 
 ## Lives, respawn, pause, and storage [V]
 
-Evidence: [characterMovement.js](../baseline/Assets/Scripts/characterMovement.js), [pauseGame.js](../baseline/Assets/Scripts/pauseGame.js), [pauseMenu.js](../baseline/Assets/Scripts/pauseMenu.js), [getScore.js](../baseline/Assets/Scripts/getScore.js), [muteMusic.js](../baseline/Assets/Scripts/muteMusic.js), and [checkAndMute.js](../baseline/Assets/Scripts/checkAndMute.js).
+Evidence: [characterMovement.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/characterMovement.js), [pauseGame.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/pauseGame.js), [pauseMenu.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/pauseMenu.js), [getScore.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/getScore.js), [muteMusic.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/muteMusic.js), and [checkAndMute.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/checkAndMute.js).
 
 Player health starts at 3. `Die` returns immediately if `dead` is already true; otherwise it sets `dead`, starts a two-second reset coroutine, and checks whether health is already zero. For nonterminal deaths it hides Bob's renderer for 0.4 seconds, removes the corresponding life icon, shows the renderer, subtracts one health, and teleports to **(-1,-8,0)**. Rigidbody velocity is not explicitly reset, and colliders/movement/spawning remain active.
 
@@ -179,7 +179,7 @@ Escape sets `Time.timeScale` to 0/1, toggles the pause-menu component and cursor
 
 ## Original art, animation, and audio
 
-The [tutorial gameplay capture](../baseline/Assets/Visual/menus/1.png) shows the intended peach sky, white block clouds, dark brown platforms, saturated blue water, olive-helmeted Bob, tiny red-hatted ground enemies, and oversized dark skull aircraft. [Tutorial controls](../baseline/Assets/Visual/menus/2.png) illustrates three touch regions. [The final tutorial panel](../baseline/Assets/Visual/menus/3.png) establishes the comic military tone. These are original annotated images, not newly executed screenshots.
+The [tutorial gameplay capture](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/menus/1.png) shows the intended peach sky, white block clouds, dark brown platforms, saturated blue water, olive-helmeted Bob, tiny red-hatted ground enemies, and oversized dark skull aircraft. [Tutorial controls](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/menus/2.png) illustrates three touch regions. [The final tutorial panel](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/menus/3.png) establishes the comic military tone. These are original annotated images, not newly executed screenshots.
 
 Defining continuity features for later upgrade review are Bob's helmet/body silhouette and band, the ground enemy's low rounded shape and red hat, the aircraft silhouette/skull, the large aircraft-to-player size contrast, the warm sky versus blue-water palette, and the terrain's heavy dark outlines. This visual description is an interpretation of the original images [I], while paths, colors, rects, scales, and timings below are extracted data [V]. The red handwriting belongs to tutorial annotations, not the normal playfield.
 
@@ -212,17 +212,17 @@ All source sheets are retained at their original resolution. Imported Sprite rec
 
 | Clip | Sprite key count | Saved duration (s) |
 | --- | ---: | ---: |
-| [turret](../baseline/Assets/Prefabs/turret.anim) | 3 | 0.516667 |
-| [character_run](../baseline/Assets/Visual/character/character_run.anim) | 7 | 0.516667 |
-| [idle](../baseline/Assets/Visual/character/idle.anim) | 3 | 2.016667 |
-| [jumping](../baseline/Assets/Visual/character/jumping.anim) | 1 | 0.016667 |
-| [enemyMove](../baseline/Assets/Visual/enemies/gumbo/enemyMove.anim) | 6 | 0.600000 |
-| [enemySquashed](../baseline/Assets/Visual/enemies/gumbo/enemySquashed.anim) | 3 | 1.016667 |
-| [plane](../baseline/Assets/Visual/enemies/plane/plane.anim) | 3 | 0.500000 |
-| [Explosion](../baseline/Assets/Visual/environment/Explosion.anim) | 6 | 1.300000 |
-| [bulletdefault](../baseline/Assets/Visual/environment/bulletdefault.anim) | 0 | 1.000000 |
-| [rocket](../baseline/Assets/Visual/environment/rocket.anim) | 4 | 0.916667 |
-| [rocketExplosion](../baseline/Assets/Visual/environment/rocketExplosion.anim) | 7 | 0.516667 |
+| [turret](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Prefabs/turret.anim) | 3 | 0.516667 |
+| [character_run](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/character/character_run.anim) | 7 | 0.516667 |
+| [idle](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/character/idle.anim) | 3 | 2.016667 |
+| [jumping](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/character/jumping.anim) | 1 | 0.016667 |
+| [enemyMove](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/enemies/gumbo/enemyMove.anim) | 6 | 0.600000 |
+| [enemySquashed](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/enemies/gumbo/enemySquashed.anim) | 3 | 1.016667 |
+| [plane](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/enemies/plane/plane.anim) | 3 | 0.500000 |
+| [Explosion](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/environment/Explosion.anim) | 6 | 1.300000 |
+| [bulletdefault](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/environment/bulletdefault.anim) | 0 | 1.000000 |
+| [rocket](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/environment/rocket.anim) | 4 | 0.916667 |
+| [rocketExplosion](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Visual/environment/rocketExplosion.anim) | 7 | 0.516667 |
 
 Clip duration is the saved stop time minus start time. All eleven saved clips have loop enabled. Nominal sample rate is 60, but sprite changes occur at their explicit key times. Controller state multipliers further change playback speed: Bob run 2×; enemy move 0.43×; aircraft flight 3.3×; rocket flight 2.63×; rocket explosion 2.01×. Consequently Bob's run clip lasts about 0.2583 seconds at its state speed, and the plane flight clip about 0.1515 seconds [I, duration arithmetic]. Exact keyframes, float curves, controller transitions, exit conditions, and default states are retained in `assets.json`.
 

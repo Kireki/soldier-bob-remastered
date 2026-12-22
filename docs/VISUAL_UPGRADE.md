@@ -107,7 +107,7 @@ The reference page shows all five actors at gameplay size, Bob on the effective 
 | Feedback lifecycle | Helmet sparks appear and expire; restart clears effects and labels; pause freezes presentation. |
 | Reduced effects | Returns still work, particles remain absent and water stays fixed. Production initialization respects the system reduced-motion preference. |
 | Production reference | All five actor comparisons, native-scale canvases, all five pose strips and environment previews load without console exceptions or failed assets. Opt-in animation moves the troop’s face and feet and keeps Bob’s enlarged and gameplay previews in sync. |
-| Baseline | Original archive and captured baseline data unchanged. |
+| Baseline | The original project remains in Git history. The browser build uses its own copy of the required assets. |
 
 Commands: `npm test`, `npm run build`, then `npm run test:browser` with the development server running. The browser check captures the live game, paired artwork states, helmet sparks and full reference page into its temporary QA directory. The stills come from that verified run. The march GIF rounds the captured clip timing to the nearest hundredth of a second. The aircraft, rocket and troop GIF samples the game textures together at 25 fps.
 

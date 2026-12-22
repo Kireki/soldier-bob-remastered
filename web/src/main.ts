@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import baseline from './generated/baseline.json';
+import gameData from './game-data.json';
 import { Simulation, FixedClock, GRIT_RECOVERY_SECONDS, MAX_GRIT, ROCKET_HITBOX, STEP, TUNING } from './simulation.ts';
 import type { Actor, Difficulty, GameEvent, Rocket, WorldConfig } from './simulation.ts';
 import { actorSheets, ANIMATION_SPEED, combine, cycleFrame, oneUp, sampleAnimation, scenery, terrain, TROOP_HEIGHT_SCALE, turretFrame, water } from './art.ts';
@@ -15,7 +15,7 @@ type Manifest = {
   staticSprites: { name: string; texture: string; frame: number; x: number; y: number; scaleX: number; scaleY: number; depth: number; tint: number }[];
   camera: { x: number; y: number; halfHeight: number };
 };
-const manifest = baseline as unknown as Manifest;
+const manifest = gameData as unknown as Manifest;
 const classicEntry = document.documentElement.classList.contains('classic-loading');
 const WIDTH = 1280, HEIGHT = 720, PPU = HEIGHT / (manifest.camera.halfHeight * 2);
 const x = (n: number) => WIDTH / 2 + (n - manifest.camera.x) * PPU;

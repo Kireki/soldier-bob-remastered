@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import struct
+import subprocess
 import unittest
 
 from inspect_baseline import geometry, serialized
@@ -19,31 +20,42 @@ def transform(position, rotation=None, scale=None, parent=0, game=1):
 
 
 class CaptureIntegrity(unittest.TestCase):
+    def fixture(self, name):
+        source = 'baseline/Assets/' + name
+        if (ROOT / source).is_file():
+            return (ROOT / source).read_bytes()
+        # A full clone retains the Unity fixtures in the last archive revision.
+        try:
+            return subprocess.check_output(['git', 'show', '5c79bf19d2c2c48df356208af0be1d013a431925:' + source],
+                                           cwd=ROOT, stderr=subprocess.DEVNULL)
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            self.skipTest('Historical Unity fixtures require a full clone or archive checkout')
+
     def test_truncated_source_is_rejected(self):
-        data=(ROOT/'baseline/Assets/1level.unity').read_bytes()
+        data=self.fixture('1level.unity')
         with self.assertRaisesRegex(ValueError,'file size mismatch'):
             serialized(data[:-1],'truncated')
 
     def test_unsupported_format_is_rejected(self):
-        data=bytearray((ROOT/'baseline/Assets/1level.unity').read_bytes())
+        data=bytearray(self.fixture('1level.unity'))
         struct.pack_into('>I',data,8,8)
         with self.assertRaisesRegex(ValueError,'unsupported serialized version'):
             serialized(bytes(data),'unsupported')
 
     def test_metadata_boundary_is_checked(self):
-        data=bytearray((ROOT/'baseline/Assets/1level.unity').read_bytes())
+        data=bytearray(self.fixture('1level.unity'))
         metadata=struct.unpack_from('>I',data)[0]
         struct.pack_into('>I',data,0,metadata+1)
         with self.assertRaisesRegex(ValueError,'metadata boundary mismatch'):
             serialized(bytes(data),'invalid metadata')
 
     def test_saved_values_override_script_defaults(self):
-        scene=serialized((ROOT/'baseline/Assets/1level.unity').read_bytes(),'level')
+        scene=serialized(self.fixture('1level.unity'),'level')
         camera=next(r['data'] for r in scene['objects'] if r['type']=='Camera')
         self.assertEqual(scene['object_count'],197)
         self.assertTrue(camera['orthographic'])
         self.assertEqual(camera['orthographic size'],14)
-        plane=serialized((ROOT/'baseline/Assets/Prefabs/plein.prefab').read_bytes(),'plane')
+        plane=serialized(self.fixture('Prefabs/plein.prefab'),'plane')
         spawner=next(r['data'] for r in plane['objects'] if 'health' in r['data'])
         self.assertEqual(spawner['health'],3)
 

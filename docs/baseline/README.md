@@ -4,10 +4,11 @@ Start with [the baseline specification](../BASELINE_SPEC.md). `scene.json` prese
 
 ## Reproduce
 
-From the repository root:
+The Unity project and web asset exporter are archived at [`5c79bf1`](https://github.com/Kireki/soldier-bob-remastered/tree/5c79bf19d2c2c48df356208af0be1d013a431925/baseline). The current browser build uses the checked-in [game data](../../web/src/game-data.json) and [media](../../web/public/assets/) directly. For historical extraction, use a separate worktree from a clone with full history.
 
 ```sh
-python3 tools/inspect_baseline.py
+git worktree add --detach ../soldier-bob-archive 5c79bf1
+cd ../soldier-bob-archive
 python3 tools/inspect_baseline.py --check
 python3 -B tools/test_inspect_baseline.py
 ```
@@ -41,4 +42,4 @@ Scene-reference reachability includes disabled components and prefab-parent refe
 
 `reference/original-sprites.svg` embeds six original PNG sheets unchanged at display scale. It is an art reference, not new artwork. Original tutorial images are linked directly from the specification instead of duplicated.
 
-The included APK and Windows build were inspected as archives. They have four scene files and differ in UnityScript assembly hashes from the saved editor cache. No original build was executed. Engine-dependent collision ordering, exact motion, audio behavior, and final framing remain unresolved rather than being presented as tested behavior.
+The archived APK and Windows build were inspected as archives. They have four scene files and differ in UnityScript assembly hashes from the saved editor cache. No original build was executed. Engine-dependent collision ordering, exact motion, audio behavior, and final framing remain unresolved rather than being presented as tested behavior.

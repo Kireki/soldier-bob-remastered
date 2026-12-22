@@ -512,6 +512,8 @@ def main():
     parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1])
     parser.add_argument('--check',action='store_true',help='Validate capture against saved outputs without writing')
     args=parser.parse_args();root=args.root.resolve()
+    if not (root/'baseline').is_dir():
+        parser.error('Unity sources are archived. See docs/baseline/README.md and use --root with the archive checkout.')
     outputs,scene,inventory=capture(root)
     mismatches=[]
     for relative,content in outputs.items():

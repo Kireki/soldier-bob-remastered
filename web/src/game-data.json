@@ -1,0 +1,1667 @@
+{
+  "textures": {
+    "Visual/ICON.png": {
+      "url": "./assets/Visual/ICON.png",
+      "width": 128,
+      "height": 128,
+      "sprites": {}
+    },
+    "Visual/character/character.png": {
+      "url": "./assets/Visual/character/character.png",
+      "width": 1024,
+      "height": 512,
+      "sprites": {
+        "21300000": {
+          "name": "character_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "character_1",
+          "rect": {
+            "x": 256,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300004": {
+          "name": "character_2",
+          "rect": {
+            "x": 512,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300006": {
+          "name": "character_3",
+          "rect": {
+            "x": 768,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300008": {
+          "name": "character_4",
+          "rect": {
+            "x": 0,
+            "y": 256,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300010": {
+          "name": "character_5",
+          "rect": {
+            "x": 256,
+            "y": 256,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300012": {
+          "name": "character_6",
+          "rect": {
+            "x": 512,
+            "y": 256,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300014": {
+          "name": "character_7",
+          "rect": {
+            "x": 768,
+            "y": 256,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/character/characterIdle.png": {
+      "url": "./assets/Visual/character/characterIdle.png",
+      "width": 512,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "characterIdle_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "characterIdle_1",
+          "rect": {
+            "x": 256,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/enemies/gumbo/enemy.png": {
+      "url": "./assets/Visual/enemies/gumbo/enemy.png",
+      "width": 1536,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "enemy_0",
+          "rect": {
+            "x": 0,
+            "y": 94,
+            "width": 257,
+            "height": 162
+          },
+          "width": 2.569999933242798,
+          "height": 1.619999885559082,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "enemy_1",
+          "rect": {
+            "x": 263,
+            "y": 94,
+            "width": 242,
+            "height": 162
+          },
+          "width": 2.419999837875366,
+          "height": 1.619999885559082,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300004": {
+          "name": "enemy_2",
+          "rect": {
+            "x": 527,
+            "y": 94,
+            "width": 227,
+            "height": 162
+          },
+          "width": 2.2699999809265137,
+          "height": 1.619999885559082,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300006": {
+          "name": "enemy_3",
+          "rect": {
+            "x": 782,
+            "y": 94,
+            "width": 227,
+            "height": 162
+          },
+          "width": 2.2699999809265137,
+          "height": 1.619999885559082,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300008": {
+          "name": "enemy_4",
+          "rect": {
+            "x": 1039,
+            "y": 94,
+            "width": 226,
+            "height": 162
+          },
+          "width": 2.259999990463257,
+          "height": 1.619999885559082,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300010": {
+          "name": "enemy_5",
+          "rect": {
+            "x": 1286,
+            "y": 94,
+            "width": 243,
+            "height": 162
+          },
+          "width": 2.429999828338623,
+          "height": 1.619999885559082,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/enemies/gumbo/enemySquash 1.png": {
+      "url": "./assets/Visual/enemies/gumbo/enemySquash-1.png",
+      "width": 512,
+      "height": 170,
+      "sprites": {
+        "21300000": {
+          "name": "enemySquash 1_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 170
+          },
+          "width": 2.559999942779541,
+          "height": 1.6999999284744263,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "enemySquash 1_1",
+          "rect": {
+            "x": 256,
+            "y": 0,
+            "width": 256,
+            "height": 170
+          },
+          "width": 2.559999942779541,
+          "height": 1.6999999284744263,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/enemies/plane/plane.png": {
+      "url": "./assets/Visual/enemies/plane/plane.png",
+      "width": 928,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "plane_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 464,
+            "height": 256
+          },
+          "width": 4.639999866485596,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "plane_1",
+          "rect": {
+            "x": 464,
+            "y": 0,
+            "width": 464,
+            "height": 256
+          },
+          "width": 4.639999866485596,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/Shore.png": {
+      "url": "./assets/Visual/environment/Shore.png",
+      "width": 128,
+      "height": 512,
+      "sprites": {
+        "21300000": {
+          "name": "Shore",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 128,
+            "height": 512
+          },
+          "width": 1.2799999713897705,
+          "height": 5.119999885559082,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/cloud1.png": {
+      "url": "./assets/Visual/environment/cloud1.png",
+      "width": 128,
+      "height": 128,
+      "sprites": {
+        "21300000": {
+          "name": "cloud1",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 128,
+            "height": 128
+          },
+          "width": 1.2799999713897705,
+          "height": 1.2799999713897705,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/cloud2.png": {
+      "url": "./assets/Visual/environment/cloud2.png",
+      "width": 256,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "cloud2",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/cloud3.png": {
+      "url": "./assets/Visual/environment/cloud3.png",
+      "width": 256,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "cloud3",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/explosion.png": {
+      "url": "./assets/Visual/environment/explosion.png",
+      "width": 3072,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "explosion_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 256
+          },
+          "width": 5.119999885559082,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "explosion_1",
+          "rect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 256
+          },
+          "width": 5.119999885559082,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300004": {
+          "name": "explosion_2",
+          "rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 256
+          },
+          "width": 5.119999885559082,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300006": {
+          "name": "explosion_3",
+          "rect": {
+            "x": 1536,
+            "y": 0,
+            "width": 512,
+            "height": 256
+          },
+          "width": 5.119999885559082,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300008": {
+          "name": "explosion_4",
+          "rect": {
+            "x": 2048,
+            "y": 0,
+            "width": 512,
+            "height": 256
+          },
+          "width": 5.119999885559082,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300010": {
+          "name": "explosion_5",
+          "rect": {
+            "x": 2560,
+            "y": 0,
+            "width": 512,
+            "height": 256
+          },
+          "width": 5.119999885559082,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/ground.png": {
+      "url": "./assets/Visual/environment/ground.png",
+      "width": 1791,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "ground",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1791,
+            "height": 256
+          },
+          "width": 17.90999984741211,
+          "height": 2.56000018119812,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/rocket.png": {
+      "url": "./assets/Visual/environment/rocket.png",
+      "width": 2560,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "rocket_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 640,
+            "height": 256
+          },
+          "width": 6.400000095367432,
+          "height": 2.56000018119812,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "rocket_1",
+          "rect": {
+            "x": 640,
+            "y": 0,
+            "width": 640,
+            "height": 256
+          },
+          "width": 6.400000095367432,
+          "height": 2.56000018119812,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300004": {
+          "name": "rocket_2",
+          "rect": {
+            "x": 1280,
+            "y": 0,
+            "width": 640,
+            "height": 256
+          },
+          "width": 6.400000095367432,
+          "height": 2.56000018119812,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300006": {
+          "name": "rocket_3",
+          "rect": {
+            "x": 1920,
+            "y": 0,
+            "width": 640,
+            "height": 256
+          },
+          "width": 6.400000095367432,
+          "height": 2.56000018119812,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/rocketExplosion.png": {
+      "url": "./assets/Visual/environment/rocketExplosion.png",
+      "width": 1536,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "rocketExplosion_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "rocketExplosion_1",
+          "rect": {
+            "x": 256,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300004": {
+          "name": "rocketExplosion_2",
+          "rect": {
+            "x": 512,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300006": {
+          "name": "rocketExplosion_3",
+          "rect": {
+            "x": 768,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300008": {
+          "name": "rocketExplosion_4",
+          "rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300010": {
+          "name": "rocketExplosion_5",
+          "rect": {
+            "x": 1280,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/skies.png": {
+      "url": "./assets/Visual/environment/skies.png",
+      "width": 256,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "skies",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 256
+          },
+          "width": 2.559999942779541,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/turret.png": {
+      "url": "./assets/Visual/environment/turret.png",
+      "width": 512,
+      "height": 176,
+      "sprites": {
+        "21300000": {
+          "name": "turret_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 176
+          },
+          "width": 2.559999942779541,
+          "height": 1.7599999904632568,
+          "centerX": 0,
+          "centerY": 0
+        },
+        "21300002": {
+          "name": "turret_1",
+          "rect": {
+            "x": 256,
+            "y": 0,
+            "width": 256,
+            "height": 176
+          },
+          "width": 2.559999942779541,
+          "height": 1.7599999904632568,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/environment/water.png": {
+      "url": "./assets/Visual/environment/water.png",
+      "width": 1024,
+      "height": 256,
+      "sprites": {
+        "21300000": {
+          "name": "water",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 256
+          },
+          "width": 10.239999771118164,
+          "height": 2.559999942779541,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    },
+    "Visual/menus/characterSingle.png": {
+      "url": "./assets/Visual/menus/characterSingle.png",
+      "width": 257,
+      "height": 256,
+      "sprites": {}
+    },
+    "Visual/menus/mainBG.png": {
+      "url": "./assets/Visual/menus/mainBG.png",
+      "width": 2048,
+      "height": 1024,
+      "sprites": {
+        "21300000": {
+          "name": "mainBG",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 2048,
+            "height": 1024
+          },
+          "width": 20.479999542236328,
+          "height": 10.239999771118164,
+          "centerX": 0,
+          "centerY": 0
+        }
+      }
+    }
+  },
+  "media": {
+    "Music & Audio/bgm.mp3": "./assets/Music---Audio/bgm.mp3",
+    "Music & Audio/explosion.mp3": "./assets/Music---Audio/explosion.mp3",
+    "Music & Audio/jump.wav": "./assets/Music---Audio/jump.wav",
+    "Music & Audio/metal.wav": "./assets/Music---Audio/metal.wav",
+    "Music & Audio/pause.mp3": "./assets/Music---Audio/pause.mp3",
+    "Music & Audio/squash.wav": "./assets/Music---Audio/squash.wav",
+    "Visual/ICON.png": "./assets/Visual/ICON.png",
+    "Visual/character/character.png": "./assets/Visual/character/character.png",
+    "Visual/character/characterIdle.png": "./assets/Visual/character/characterIdle.png",
+    "Visual/enemies/gumbo/enemy.png": "./assets/Visual/enemies/gumbo/enemy.png",
+    "Visual/enemies/gumbo/enemySquash 1.png": "./assets/Visual/enemies/gumbo/enemySquash-1.png",
+    "Visual/enemies/plane/plane.png": "./assets/Visual/enemies/plane/plane.png",
+    "Visual/environment/Shore.png": "./assets/Visual/environment/Shore.png",
+    "Visual/environment/cloud1.png": "./assets/Visual/environment/cloud1.png",
+    "Visual/environment/cloud2.png": "./assets/Visual/environment/cloud2.png",
+    "Visual/environment/cloud3.png": "./assets/Visual/environment/cloud3.png",
+    "Visual/environment/explosion.png": "./assets/Visual/environment/explosion.png",
+    "Visual/environment/ground.png": "./assets/Visual/environment/ground.png",
+    "Visual/environment/rocket.png": "./assets/Visual/environment/rocket.png",
+    "Visual/environment/rocketExplosion.png": "./assets/Visual/environment/rocketExplosion.png",
+    "Visual/environment/skies.png": "./assets/Visual/environment/skies.png",
+    "Visual/environment/turret.png": "./assets/Visual/environment/turret.png",
+    "Visual/environment/water.png": "./assets/Visual/environment/water.png",
+    "Visual/menus/characterSingle.png": "./assets/Visual/menus/characterSingle.png",
+    "Visual/menus/fonts/5x5_pixel.ttf": "./assets/Visual/menus/fonts/5x5_pixel.ttf",
+    "Visual/menus/fonts/Kemco Pixel Bold.ttf": "./assets/Visual/menus/fonts/Kemco-Pixel-Bold.ttf",
+    "Visual/menus/mainBG.png": "./assets/Visual/menus/mainBG.png",
+    "Visual/splash.png": "./assets/Visual/splash.png"
+  },
+  "clips": {
+    "turret": {
+      "duration": 0.5166666507720947,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/environment/turret.png",
+          "frame": 21300000
+        },
+        {
+          "time": 0.25,
+          "texture": "Visual/environment/turret.png",
+          "frame": 21300002
+        },
+        {
+          "time": 0.5,
+          "texture": "Visual/environment/turret.png",
+          "frame": 21300000
+        }
+      ]
+    },
+    "character_run": {
+      "duration": 0.5166666507720947,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/character/character.png",
+          "frame": 21300002
+        },
+        {
+          "time": 0.0833333358168602,
+          "texture": "Visual/character/character.png",
+          "frame": 21300004
+        },
+        {
+          "time": 0.1666666716337204,
+          "texture": "Visual/character/character.png",
+          "frame": 21300006
+        },
+        {
+          "time": 0.25,
+          "texture": "Visual/character/character.png",
+          "frame": 21300008
+        },
+        {
+          "time": 0.3333333432674408,
+          "texture": "Visual/character/character.png",
+          "frame": 21300010
+        },
+        {
+          "time": 0.4166666567325592,
+          "texture": "Visual/character/character.png",
+          "frame": 21300012
+        },
+        {
+          "time": 0.5,
+          "texture": "Visual/character/character.png",
+          "frame": 21300000
+        }
+      ]
+    },
+    "idle": {
+      "duration": 2.0166666507720947,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/character/characterIdle.png",
+          "frame": 21300000
+        },
+        {
+          "time": 1,
+          "texture": "Visual/character/characterIdle.png",
+          "frame": 21300002
+        },
+        {
+          "time": 2,
+          "texture": "Visual/character/characterIdle.png",
+          "frame": 21300000
+        }
+      ]
+    },
+    "jumping": {
+      "duration": 0.01666666753590107,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/character/character.png",
+          "frame": 21300004
+        }
+      ]
+    },
+    "enemyMove": {
+      "duration": 0.5999999642372131,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/enemies/gumbo/enemy.png",
+          "frame": 21300000
+        },
+        {
+          "time": 0.1666666716337204,
+          "texture": "Visual/enemies/gumbo/enemy.png",
+          "frame": 21300002
+        },
+        {
+          "time": 0.25,
+          "texture": "Visual/enemies/gumbo/enemy.png",
+          "frame": 21300004
+        },
+        {
+          "time": 0.3333333432674408,
+          "texture": "Visual/enemies/gumbo/enemy.png",
+          "frame": 21300006
+        },
+        {
+          "time": 0.5,
+          "texture": "Visual/enemies/gumbo/enemy.png",
+          "frame": 21300008
+        },
+        {
+          "time": 0.5833333134651184,
+          "texture": "Visual/enemies/gumbo/enemy.png",
+          "frame": 21300010
+        }
+      ]
+    },
+    "enemySquashed": {
+      "duration": 1.0166666507720947,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/enemies/gumbo/enemySquash 1.png",
+          "frame": 21300000
+        },
+        {
+          "time": 0.5,
+          "texture": "Visual/enemies/gumbo/enemySquash 1.png",
+          "frame": 21300002
+        },
+        {
+          "time": 1,
+          "texture": "Visual/enemies/gumbo/enemySquash 1.png",
+          "frame": 21300000
+        }
+      ]
+    },
+    "plane": {
+      "duration": 0.5,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/enemies/plane/plane.png",
+          "frame": 21300000
+        },
+        {
+          "time": 0.23333333432674408,
+          "texture": "Visual/enemies/plane/plane.png",
+          "frame": 21300002
+        },
+        {
+          "time": 0.4833333194255829,
+          "texture": "Visual/enemies/plane/plane.png",
+          "frame": 21300000
+        }
+      ]
+    },
+    "Explosion": {
+      "duration": 1.2999999523162842,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/environment/explosion.png",
+          "frame": 21300000
+        },
+        {
+          "time": 0.25,
+          "texture": "Visual/environment/explosion.png",
+          "frame": 21300002
+        },
+        {
+          "time": 0.5,
+          "texture": "Visual/environment/explosion.png",
+          "frame": 21300004
+        },
+        {
+          "time": 0.75,
+          "texture": "Visual/environment/explosion.png",
+          "frame": 21300006
+        },
+        {
+          "time": 1.0166666507720947,
+          "texture": "Visual/environment/explosion.png",
+          "frame": 21300008
+        },
+        {
+          "time": 1.2833333015441895,
+          "texture": "Visual/environment/explosion.png",
+          "frame": 21300010
+        }
+      ]
+    },
+    "bulletdefault": {
+      "duration": 1,
+      "keys": []
+    },
+    "rocket": {
+      "duration": 0.9166666269302368,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/environment/rocket.png",
+          "frame": 21300000
+        },
+        {
+          "time": 0.3166666626930237,
+          "texture": "Visual/environment/rocket.png",
+          "frame": 21300002
+        },
+        {
+          "time": 0.6000000238418579,
+          "texture": "Visual/environment/rocket.png",
+          "frame": 21300004
+        },
+        {
+          "time": 0.8999999761581421,
+          "texture": "Visual/environment/rocket.png",
+          "frame": 21300006
+        }
+      ]
+    },
+    "rocketExplosion": {
+      "duration": 0.5166666507720947,
+      "keys": [
+        {
+          "time": 0,
+          "texture": "Visual/environment/rocketExplosion.png",
+          "frame": 21300000
+        },
+        {
+          "time": 0.0833333358168602,
+          "texture": "Visual/environment/rocketExplosion.png",
+          "frame": 21300002
+        },
+        {
+          "time": 0.1666666716337204,
+          "texture": "Visual/environment/rocketExplosion.png",
+          "frame": 21300004
+        },
+        {
+          "time": 0.25,
+          "texture": "Visual/environment/rocketExplosion.png",
+          "frame": 21300006
+        },
+        {
+          "time": 0.3333333432674408,
+          "texture": "Visual/environment/rocketExplosion.png",
+          "frame": 21300008
+        },
+        {
+          "time": 0.4166666567325592,
+          "texture": "Visual/environment/rocketExplosion.png",
+          "frame": 21300010
+        },
+        {
+          "time": 0.5,
+          "texture": "Visual/environment/rocketExplosion.png",
+          "frame": 21300000
+        }
+      ]
+    }
+  },
+  "staticSprites": [
+    {
+      "name": "cloud1",
+      "texture": "Visual/environment/cloud1.png",
+      "frame": 21300000,
+      "x": 9.817843437194824,
+      "y": 7.511955738067627,
+      "scaleX": 4.605874248965232,
+      "scaleY": 4.864398570301901,
+      "depth": -101,
+      "tint": 16777215
+    },
+    {
+      "name": "ground",
+      "texture": "Visual/environment/ground.png",
+      "frame": 21300000,
+      "x": -1.0433616638183594,
+      "y": -8.568049430847168,
+      "scaleX": 1.0673067569732666,
+      "scaleY": 1.0673067569732666,
+      "depth": -99,
+      "tint": 16777215
+    },
+    {
+      "name": "water",
+      "texture": "Visual/environment/water.png",
+      "frame": 21300000,
+      "x": 11.060121536254883,
+      "y": -11.064358711242676,
+      "scaleX": 1,
+      "scaleY": 1,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "icon",
+      "texture": "Visual/environment/turret.png",
+      "frame": 21300000,
+      "x": 32.08897876739502,
+      "y": -1.1517372131347656,
+      "scaleX": 1,
+      "scaleY": 1,
+      "depth": 1,
+      "tint": 16777215
+    },
+    {
+      "name": "cloud3",
+      "texture": "Visual/environment/cloud3.png",
+      "frame": 21300000,
+      "x": 19.846412658691406,
+      "y": 1.642869472503662,
+      "scaleX": 4.607515335083008,
+      "scaleY": 5.086041450500488,
+      "depth": 0,
+      "tint": 16777215
+    },
+    {
+      "name": "water",
+      "texture": "Visual/environment/water.png",
+      "frame": 21300000,
+      "x": 11.060121536254883,
+      "y": -12.263867378234863,
+      "scaleX": 1,
+      "scaleY": 1,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "ground",
+      "texture": "Visual/environment/ground.png",
+      "frame": 21300000,
+      "x": -1.0433616638183594,
+      "y": -12.76633358001709,
+      "scaleX": 1.0673067569732666,
+      "scaleY": 1.0673067569732666,
+      "depth": -99,
+      "tint": 16777215
+    },
+    {
+      "name": "water",
+      "texture": "Visual/environment/water.png",
+      "frame": 21300000,
+      "x": 21.298391342163086,
+      "y": -9.964808464050293,
+      "scaleX": 1,
+      "scaleY": 1,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "ground",
+      "texture": "Visual/environment/ground.png",
+      "frame": 21300000,
+      "x": -1.0433616638183594,
+      "y": -10.467272758483887,
+      "scaleX": 1.0673067569732666,
+      "scaleY": 1.0673067569732666,
+      "depth": -99,
+      "tint": 16777215
+    },
+    {
+      "name": "ground",
+      "texture": "Visual/environment/ground.png",
+      "frame": 21300000,
+      "x": 32.72849655151367,
+      "y": -8.568049430847168,
+      "scaleX": 1.0673067569732666,
+      "scaleY": 1.0673067569732666,
+      "depth": -99,
+      "tint": 16777215
+    },
+    {
+      "name": "water",
+      "texture": "Visual/environment/water.png",
+      "frame": 21300000,
+      "x": 21.298391342163086,
+      "y": -12.263867378234863,
+      "scaleX": 1,
+      "scaleY": 1,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "Shore",
+      "texture": "Visual/environment/Shore.png",
+      "frame": 21300000,
+      "x": 9.20504093170166,
+      "y": -9.968255043029785,
+      "scaleX": 1.0804386138916016,
+      "scaleY": 1.0804476737976074,
+      "depth": 0,
+      "tint": 16777215
+    },
+    {
+      "name": "ground",
+      "texture": "Visual/environment/ground.png",
+      "frame": 21300000,
+      "x": 32.72849655151367,
+      "y": -12.76633358001709,
+      "scaleX": 1.0673067569732666,
+      "scaleY": 1.0673067569732666,
+      "depth": -99,
+      "tint": 16777215
+    },
+    {
+      "name": "cloud",
+      "texture": "Visual/environment/cloud3.png",
+      "frame": 21300000,
+      "x": 34.58567810058594,
+      "y": 8.868324279785156,
+      "scaleX": 7.738872528076172,
+      "scaleY": 7.738872528076172,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "water",
+      "texture": "Visual/environment/water.png",
+      "frame": 21300000,
+      "x": 11.060121536254883,
+      "y": -9.964808464050293,
+      "scaleX": 1,
+      "scaleY": 1,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "cloud",
+      "texture": "Visual/environment/cloud2.png",
+      "frame": 21300000,
+      "x": 14.35395622253418,
+      "y": 13.885154724121094,
+      "scaleX": 7.738872528076172,
+      "scaleY": 7.738872528076172,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "water",
+      "texture": "Visual/environment/water.png",
+      "frame": 21300000,
+      "x": 21.298391342163086,
+      "y": -11.064358711242676,
+      "scaleX": 1,
+      "scaleY": 1,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "ground",
+      "texture": "Visual/environment/ground.png",
+      "frame": 21300000,
+      "x": 32.72849655151367,
+      "y": -10.467272758483887,
+      "scaleX": 1.0673067569732666,
+      "scaleY": 1.0673067569732666,
+      "depth": -99,
+      "tint": 16777215
+    },
+    {
+      "name": "cloud",
+      "texture": "Visual/environment/cloud1.png",
+      "frame": 21300000,
+      "x": -4.808601379394531,
+      "y": 7.470119476318359,
+      "scaleX": 7.738872528076172,
+      "scaleY": 7.738872528076172,
+      "depth": -100,
+      "tint": 16777215
+    },
+    {
+      "name": "skies",
+      "texture": "Visual/environment/skies.png",
+      "frame": 21300000,
+      "x": 16.294113159179688,
+      "y": 1.681997299194336,
+      "scaleX": 21.750064849853516,
+      "scaleY": 11.6875,
+      "depth": -103,
+      "tint": 16763337
+    },
+    {
+      "name": "Shore",
+      "texture": "Visual/environment/Shore.png",
+      "frame": 21300000,
+      "x": 22.491453170776367,
+      "y": -9.969083786010742,
+      "scaleX": -1.0804389715194702,
+      "scaleY": 1.0804476737976074,
+      "depth": 0,
+      "tint": 16777215
+    },
+    {
+      "name": "icon",
+      "texture": "Visual/environment/turret.png",
+      "frame": 21300000,
+      "x": -0.9102964401245117,
+      "y": -1.1517372131347656,
+      "scaleX": 1,
+      "scaleY": 1,
+      "depth": 1,
+      "tint": 16777215
+    }
+  ],
+  "config": {
+    "terrain": [
+      {
+        "id": 109711383,
+        "name": "ground",
+        "kind": "ground",
+        "points": [
+          {
+            "x": -10.601093591084918,
+            "y": -9.934202049237058
+          },
+          {
+            "x": 8.5143702634482,
+            "y": -9.934202049237058
+          },
+          {
+            "x": 8.5143702634482,
+            "y": -7.201896812457278
+          },
+          {
+            "x": -10.601093591084918,
+            "y": -7.201896812457278
+          }
+        ]
+      },
+      {
+        "id": 376738130,
+        "name": "boxTop",
+        "kind": "turret",
+        "points": [
+          {
+            "x": 31.438281655311584,
+            "y": -0.7710634954273701
+          },
+          {
+            "x": 32.73828160762787,
+            "y": -0.7710634954273701
+          },
+          {
+            "x": 32.73828160762787,
+            "y": -0.691447090357542
+          },
+          {
+            "x": 31.438281655311584,
+            "y": -0.691447090357542
+          }
+        ]
+      },
+      {
+        "id": 427991538,
+        "name": "boxTop",
+        "kind": "turret",
+        "points": [
+          {
+            "x": -1.5609935522079468,
+            "y": -0.7710634954273701
+          },
+          {
+            "x": -0.2609935998916626,
+            "y": -0.7710634954273701
+          },
+          {
+            "x": -0.2609935998916626,
+            "y": -0.691447090357542
+          },
+          {
+            "x": -1.5609935522079468,
+            "y": -0.691447090357542
+          }
+        ]
+      },
+      {
+        "id": 581029022,
+        "name": "ground",
+        "kind": "ground",
+        "points": [
+          {
+            "x": -10.601093591084918,
+            "y": -14.13248619840698
+          },
+          {
+            "x": 8.5143702634482,
+            "y": -14.13248619840698
+          },
+          {
+            "x": 8.5143702634482,
+            "y": -11.4001809616272
+          },
+          {
+            "x": -10.601093591084918,
+            "y": -11.4001809616272
+          }
+        ]
+      },
+      {
+        "id": 691821531,
+        "name": "wall",
+        "kind": "turret",
+        "points": [
+          {
+            "x": -1.6964294337511063,
+            "y": -1.8144004046916962
+          },
+          {
+            "x": -0.12502938277721398,
+            "y": -1.8144004046916962
+          },
+          {
+            "x": -0.12502938277721398,
+            "y": -0.7944004237651825
+          },
+          {
+            "x": -1.6964294337511063,
+            "y": -0.7944004237651825
+          }
+        ]
+      },
+      {
+        "id": 704070690,
+        "name": "wall",
+        "kind": "turret",
+        "points": [
+          {
+            "x": 31.302845773768425,
+            "y": -1.8144004046916962
+          },
+          {
+            "x": 32.87424582474232,
+            "y": -1.8144004046916962
+          },
+          {
+            "x": 32.87424582474232,
+            "y": -0.7944004237651825
+          },
+          {
+            "x": 31.302845773768425,
+            "y": -0.7944004237651825
+          }
+        ]
+      },
+      {
+        "id": 729111474,
+        "name": "ground",
+        "kind": "ground",
+        "points": [
+          {
+            "x": -10.601093591084918,
+            "y": -11.833425376873777
+          },
+          {
+            "x": 8.5143702634482,
+            "y": -11.833425376873777
+          },
+          {
+            "x": 8.5143702634482,
+            "y": -9.101120140093997
+          },
+          {
+            "x": -10.601093591084918,
+            "y": -9.101120140093997
+          }
+        ]
+      },
+      {
+        "id": 774855861,
+        "name": "leftWall",
+        "kind": "ground",
+        "points": [
+          {
+            "x": -9.049036979675293,
+            "y": -46.920433044433594
+          },
+          {
+            "x": -8.049036979675293,
+            "y": -46.920433044433594
+          },
+          {
+            "x": -8.049036979675293,
+            "y": 5.339565277099609
+          },
+          {
+            "x": -9.049036979675293,
+            "y": 5.339565277099609
+          }
+        ]
+      },
+      {
+        "id": 812741044,
+        "name": "ground",
+        "kind": "ground",
+        "points": [
+          {
+            "x": 23.170764624247113,
+            "y": -9.934202049237058
+          },
+          {
+            "x": 42.28622847878023,
+            "y": -9.934202049237058
+          },
+          {
+            "x": 42.28622847878023,
+            "y": -7.201896812457278
+          },
+          {
+            "x": 23.170764624247113,
+            "y": -7.201896812457278
+          }
+        ]
+      },
+      {
+        "id": 1051783464,
+        "name": "Shore",
+        "kind": "ground",
+        "points": [
+          {
+            "x": 8.513560234266834,
+            "y": -7.202309059931622
+          },
+          {
+            "x": 8.513560234266834,
+            "y": -12.734201026127948
+          },
+          {
+            "x": 9.896521629136487,
+            "y": -12.734201026127948
+          },
+          {
+            "x": 9.896448149695175,
+            "y": -8.129619528391856
+          },
+          {
+            "x": 9.72913839198958,
+            "y": -7.702504619425781
+          },
+          {
+            "x": 9.435136795135435,
+            "y": -7.397893008999745
+          },
+          {
+            "x": 9.048920624607035,
+            "y": -7.202309059931622
+          }
+        ]
+      },
+      {
+        "id": 1125598451,
+        "name": "ground",
+        "kind": "ground",
+        "points": [
+          {
+            "x": 23.170764624247113,
+            "y": -14.13248619840698
+          },
+          {
+            "x": 42.28622847878023,
+            "y": -14.13248619840698
+          },
+          {
+            "x": 42.28622847878023,
+            "y": -11.4001809616272
+          },
+          {
+            "x": 23.170764624247113,
+            "y": -11.4001809616272
+          }
+        ]
+      },
+      {
+        "id": 1736747098,
+        "name": "ground",
+        "kind": "ground",
+        "points": [
+          {
+            "x": 23.170764624247113,
+            "y": -11.833425376873777
+          },
+          {
+            "x": 42.28622847878023,
+            "y": -11.833425376873777
+          },
+          {
+            "x": 42.28622847878023,
+            "y": -9.101120140093997
+          },
+          {
+            "x": 23.170764624247113,
+            "y": -9.101120140093997
+          }
+        ]
+      },
+      {
+        "id": 1802352571,
+        "name": "rightWall",
+        "kind": "ground",
+        "points": [
+          {
+            "x": 38.18447494506836,
+            "y": -46.920433044433594
+          },
+          {
+            "x": 39.18447494506836,
+            "y": -46.920433044433594
+          },
+          {
+            "x": 39.18447494506836,
+            "y": 5.339565277099609
+          },
+          {
+            "x": 38.18447494506836,
+            "y": 5.339565277099609
+          }
+        ]
+      },
+      {
+        "id": 2122747193,
+        "name": "Shore",
+        "kind": "ground",
+        "points": [
+          {
+            "x": 23.182934097093025,
+            "y": -7.203137802912579
+          },
+          {
+            "x": 23.182934097093025,
+            "y": -12.735029769108905
+          },
+          {
+            "x": 21.79997224445971,
+            "y": -12.735029769108905
+          },
+          {
+            "x": 21.800045723925344,
+            "y": -8.130448271372813
+          },
+          {
+            "x": 21.967355537010885,
+            "y": -7.703333362406738
+          },
+          {
+            "x": 22.26135723118029,
+            "y": -7.398721751980702
+          },
+          {
+            "x": 22.647573529547202,
+            "y": -7.203137802912579
+          }
+        ]
+      }
+    ],
+    "playerStart": {
+      "x": 4.670208930969238,
+      "y": -6.0328569412231445
+    },
+    "enemyStart": {
+      "x": 36.29130554199219,
+      "y": -6.789819717407227
+    },
+    "leftSpawn": {
+      "x": -18.86297607421875,
+      "y": 12.423905372619629
+    },
+    "rightSpawn": {
+      "x": 46.48969650268555,
+      "y": 12.423905372619629
+    },
+    "turrets": [
+      {
+        "id": 0,
+        "x": -0.8641700744628906,
+        "y": 0.16822338104248047
+      },
+      {
+        "id": 1,
+        "x": 32.13510513305664,
+        "y": 0.16822338104248047
+      }
+    ],
+    "planeBody": {
+      "halfX": 9.049497110477546,
+      "halfY": 1.233207792114655,
+      "offsetX": 0,
+      "offsetY": 0.5743898442812494
+    }
+  },
+  "camera": {
+    "x": 15.322047233581543,
+    "y": 2.5320115089416504,
+    "halfHeight": 14
+  }
+}

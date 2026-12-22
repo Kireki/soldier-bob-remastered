@@ -16,7 +16,7 @@ Review movement and stopping, the jump across the gap, stomping from above, and 
 
 - Phaser 4.2.1 rendering/audio with TypeScript and Vite, all versions pinned in the lockfile.
 - Original source-PNG slicing and sprite mesh bounds, including the distinction between source and downscaled imported texture rectangles.
-- A small generated manifest with 19 original textures and 14 terrain polygons. Original media bytes are hash-checked before copying. Browser filenames are normalized to avoid encoded ampersand routing problems.
+- A self-contained manifest with 19 original textures and 14 terrain polygons. Browser filenames are normalized to avoid encoded ampersand routing problems.
 - The original +y-up world, composed source geometry, and a fitted 16:9 review viewport centered on the captured fixed camera.
 - Fixed-step movement, convex terrain separation, ground-normal checks, keyboard jump buffering, and a short edge allowance.
 - Initial and dropped ground enemies, passing aircraft, per-aircraft rocket and enemy schedules, and launch-time rocket aiming.
@@ -29,7 +29,7 @@ The first successful return on a rocket awards 100; stomps award 50; aircraft de
 
 ## Reconstruction choices and provisional tuning
 
-Bob's movement uses the [saved scene and input settings](BASELINE_SPEC.md#input-and-bobs-movement-v) and the forces in [characterMovement.js](../baseline/Assets/Scripts/characterMovement.js). The original Unity runtime was unavailable. The measurements below come from the browser simulation.
+Bob's movement uses the [saved scene and input settings](BASELINE_SPEC.md#input-and-bobs-movement-v) and the forces in [characterMovement.js](https://github.com/Kireki/soldier-bob-remastered/blob/5c79bf19d2c2c48df356208af0be1d013a431925/baseline/Assets/Scripts/characterMovement.js). The original Unity runtime was unavailable. The measurements below come from the browser simulation.
 
 | Area | Current rule |
 | --- | --- |
@@ -61,7 +61,7 @@ The core corrects several documented original quirks: Down/S do not jump; walls 
 
 - [Simulation](../web/src/simulation.ts): engine-independent rules, geometry queries, fixed clock, actors, timers, damage, scoring, and cleanup.
 - [Renderer and browser lifecycle](../web/src/main.ts): source sprites, animation, audio, controls, pause/focus, feedback, and development-only inspection.
-- [Asset preparation](../tools/prepare_web_assets.mjs): derive the small manifest, copy original media into ignored inputs, and reject changed source media or filename collisions.
+- [Game manifest](../web/src/game-data.json) and [media checks](../web/src/game-data.test.mjs) for the assets shipped with the game.
 - [Simulation checks](../web/src/simulation.test.mjs): Node's test runner with no additional test framework.
 - [Chrome smoke checks](../tools/browser_smoke.mjs): the installed browser, actual keyboard/mouse events, and controlled development scenarios; temporary browser profiles are removed.
 
@@ -85,7 +85,7 @@ Results for this delivery:
 | Development browser | Chrome 159.0.8154.113 passed keyboard movement and jump, pause and settings, focus loss, restart, natural spawning, game over, retry and both exits to the menu. |
 | Core browser outcomes | Return + plane destruction = 900, one stomp = 50 without a body hit, side impact = one hit and no return. |
 | Production browser | Built bundle starts, original media decode/load, no console errors/uncaught exceptions/failed requests in the smoke pass; development scenario globals are absent. |
-| Original archive and capture | Unchanged relative to the stage 1 commit. |
+| Original archive and capture | The stage 1 capture remains in the docs. The Unity project is archived in Git history. |
 
 [Fully loaded start screen](visual-upgrade/reference/menu.png) and the gameplay screenshot are captured from this build. The snapshots are review evidence, not pixel-golden tests.
 
