@@ -4,6 +4,7 @@ import { Simulation, FixedClock, GRIT_RECOVERY_SECONDS, MAX_GRIT, ROCKET_HITBOX,
 import type { Actor, Difficulty, GameEvent, Rocket, WorldConfig } from './simulation.ts';
 import { actorSheets, ANIMATION_SPEED, combine, cycleFrame, oneUp, sampleAnimation, scenery, terrain, TROOP_HEIGHT_SCALE, turretFrame, water } from './art.ts';
 import { burstFrame, impactBurst, PixelFeedback, planeBursts, type PlaneBurst } from './feedback.ts';
+import { mixExplosion } from './explosion-mix.ts';
 import './style.css';
 
 type Frame = { name: string; rect: { x: number; y: number; width: number; height: number }; width: number; height: number; centerX: number; centerY: number };
@@ -16,7 +17,6 @@ type Manifest = {
   camera: { x: number; y: number; halfHeight: number };
 };
 const manifest = gameData as unknown as Manifest;
-const classicEntry = document.documentElement.classList.contains('classic-loading');
 const WIDTH = 1280, HEIGHT = 720, PPU = HEIGHT / (manifest.camera.halfHeight * 2);
 const x = (n: number) => WIDTH / 2 + (n - manifest.camera.x) * PPU;
 const y = (n: number) => HEIGHT / 2 - (n - manifest.camera.y) * PPU;
@@ -31,7 +31,17 @@ const REMASTERED_JUMP_FRAME = 21300014;
 const GUIDE_CLIPS = { bob: 'idle', jump: 'jumping', troop: 'enemyMove', plane: 'plane', rocket: 'rocket', turret: 'turret' };
 const RETURN_SPIN = 2.5 * 2 * Math.PI; // radians per second
 const rocketHeading = (rocket: Rocket) => Math.atan2(-rocket.vy, rocket.vx) + Math.PI;
-const SOUND = { jump: 'jump.wav', stomp: 'squash.wav', deflect: 'metal.wav', hit: 'explosion.mp3', explosion: 'explosion.mp3', shot: 'metal.wav', 'plane-destroyed': 'explosion.mp3' };
+type SoundCue = { file: string; remastered?: string; volume: number; rate?: number };
+const SOUND: Partial<Record<GameEvent['type'], SoundCue>> = {
+  jump: { file: 'jump-classic-1.wav', remastered: 'jump-remastered-1.wav', volume: 0.13 },
+  land: { file: 'landing-classic-1.wav', remastered: 'landing-remastered-3.wav', volume: 0.10 },
+  'one-up': { file: '1up-classic-1.wav', remastered: '1up-remastered-1.wav', volume: 0.18 },
+  shot: { file: 'turret-classic-1.wav', remastered: 'turret-remastered-2.wav', volume: 0.20 },
+  stomp: { file: 'squash.wav', volume: 0.24, rate: 0.85 },
+  deflect: { file: 'metal.wav', volume: 0.34, rate: 1.15 },
+};
+// Match the title and level tracks at about -37 LUFS after gain.
+const MUSIC_VOLUME = { 'menu-classic.mp3': 0.09, 'menu.mp3': 0.08, 'remastered.mp3': 0.08, 'bgm.mp3': 0.22 };
 
 type Effect = { sprite: Phaser.GameObjects.Image; start: number } & (
   { clip: 'plane' } |
@@ -53,14 +63,14 @@ class Field extends Phaser.Scene {
   private jumpQueued = false;
   private images = new Map<number, Phaser.GameObjects.Image>();
   private rocketMotion = new WeakMap<Rocket, { launchAngle: number; spin?: { start: number; rate: number } }>();
-  private upgraded = !classicEntry;
+  private classicEntry = document.documentElement.classList.contains('classic-loading');
+  private upgraded = !this.classicEntry;
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private artKeys = new Set<string>();
   private originalEnvironment: Phaser.GameObjects.Image[] = [];
   private upgradedEnvironment: Phaser.GameObjects.Image[] = [];
   private waterImage!: Phaser.GameObjects.Image;
   private feedback!: PixelFeedback;
-  private grounded = false;
   private landingUntil = 0;
   private helmetUntil = 0;
   private shield!: Phaser.GameObjects.Graphics;
@@ -100,10 +110,8 @@ class Field extends Phaser.Scene {
       if (failed) return;
       dom('loading').hidden = true;
       dom<HTMLButtonElement>('start-button').disabled = false;
-      if (classicEntry) {
-        this.showScreen('playing');
-        document.documentElement.classList.remove('classic-loading');
-      } else dom('start-screen').hidden = false;
+      dom('start-screen').hidden = false;
+      this.syncMusic();
     };
     const showError = (file: Phaser.Loader.File) => {
       if (file.type === 'image') splash.classList.add('failed');
@@ -111,9 +119,13 @@ class Field extends Phaser.Scene {
     };
     this.game.events.on(Phaser.Core.Events.POST_RENDER, updateSplash);
     this.load.on('loaderror', showError);
-    this.load.once('complete', () => this.load.off('loaderror', showError));
     for (const [key, texture] of Object.entries(manifest.textures)) this.load.image(key, texture.url);
-    for (const file of ['bgm.mp3', 'jump.wav', 'squash.wav', 'metal.wav', 'explosion.mp3', 'pause.mp3']) this.load.audio(file, manifest.media['Music & Audio/' + file]);
+    const effects = Object.values(SOUND).flatMap(cue => cue.remastered ? [cue.file, cue.remastered] : [cue.file]);
+    // The Classic shortcut skips the difficulty picker, so have its level music ready for Start.
+    const music = this.classicEntry ? [this.titleMusic, this.levelMusic] : [this.titleMusic];
+    for (const file of [...music, 'explosion.mp3', 'pause.mp3', ...effects]) {
+      this.load.audio(file, manifest.media['Music & Audio/' + file]);
+    }
   }
   create() {
     if (Object.keys(manifest.textures).some(key => !this.textures.exists(key))) {
@@ -152,15 +164,18 @@ class Field extends Phaser.Scene {
     this.debug = this.add.graphics().setDepth(100);
     this.feedback = new PixelFeedback(this);
     this.shield = this.add.graphics().setDepth(21);
-    if (this.cache.audio.exists('bgm.mp3')) this.music = this.sound.add('bgm.mp3', { loop: true, volume: 0.22 });
+    // A background download can finish after a pause, graphics change or exit.
+    this.load.on('filecomplete', (key: string) => {
+      if (key === this.musicKey) this.syncMusic();
+    });
     const start = dom<HTMLButtonElement>('start-button');
     const picker = dom('difficulty-screen');
     const showPicker = (open: boolean) => {
+      if (open) this.loadMusic(this.levelMusic);
       picker.hidden = !open;
       dom('start-screen').hidden = open;
       (open ? dom('difficulty-' + this.world.difficulty) : start).focus();
     };
-    dom('pause-screen').classList.toggle('classic-entry', classicEntry);
     const how = dom('how-button'), instructions = dom<HTMLDialogElement>('how-to-play');
     const classic = dom<HTMLInputElement>('graphics-classic'), remastered = dom<HTMLInputElement>('graphics-remastered');
     const idle = manifest.clips.idle.keys[0];
@@ -192,6 +207,7 @@ class Field extends Phaser.Scene {
     };
     const setArtwork = (upgraded: boolean) => {
       this.upgraded = upgraded;
+      if (this.screen === 'paused') this.loadMusic(this.levelMusic);
       this.oneUpImage.setTexture(upgraded ? 'one-up:remastered' : 'one-up:classic').setDisplaySize(48, 40);
       syncSettings();
       const portrait = dom<HTMLImageElement>(upgraded ? 'preview-remastered' : 'preview-classic');
@@ -209,7 +225,7 @@ class Field extends Phaser.Scene {
       this.displayedGrit = -1;
       this.renderGrit();
     };
-    selectDifficulty(classicEntry ? 'classic' : 'modern');
+    selectDifficulty(this.classicEntry ? 'classic' : 'modern');
     setArtwork(this.upgraded);
     const effects = () => {
       this.reduced = !this.reduced;
@@ -262,7 +278,15 @@ class Field extends Phaser.Scene {
     const visibility = () => { if (document.hidden) blur(); };
     const controls = new AbortController();
     const options = { signal: controls.signal };
-    start.addEventListener('click', () => showPicker(true), options);
+    start.addEventListener('click', () => {
+      if (this.classicEntry) {
+        document.documentElement.classList.remove('classic-loading');
+        this.sound.unlock();
+        this.showScreen('playing');
+      } else {
+        showPicker(true);
+      }
+    }, options);
     dom('difficulty-back').addEventListener('click', () => showPicker(false), options);
     for (const mode of ['modern', 'classic'] as const) {
       dom('difficulty-' + mode).addEventListener('click', () => {
@@ -332,6 +356,34 @@ class Field extends Phaser.Scene {
       images.forEach(image => image.setAttribute('href', src));
     }
   }
+  private get titleMusic() { return this.classicEntry ? 'menu-classic.mp3' as const : 'menu.mp3' as const; }
+  private get levelMusic() { return this.upgraded ? 'remastered.mp3' as const : 'bgm.mp3' as const; }
+  private get musicKey() {
+    if (this.screen === 'menu') return this.titleMusic;
+    if (this.screen === 'playing') return this.levelMusic;
+  }
+  private loadMusic(key: keyof typeof MUSIC_VOLUME) {
+    if (!this.cache.audio.exists(key)) this.load.audio(key, manifest.media['Music & Audio/' + key]).start();
+  }
+  private syncMusic() {
+    if (this.screen === 'paused') {
+      this.music?.pause();
+      return;
+    }
+    const key = this.musicKey;
+    if (this.music && this.music.key !== key) {
+      this.music.destroy();
+      this.music = undefined;
+    }
+    if (!key) return;
+    if (!this.cache.audio.exists(key)) {
+      this.loadMusic(key);
+      return;
+    }
+    this.music ??= this.sound.add(key, { loop: true, volume: MUSIC_VOLUME[key] });
+    if (this.music.isPaused) this.music.resume();
+    else if (!this.music.isPlaying) this.music.play();
+  }
   private showScreen(screen: Screen) {
     const previous = this.screen;
     this.screen = screen;
@@ -344,21 +396,27 @@ class Field extends Phaser.Scene {
     dom('pause-screen').hidden = screen !== 'paused';
     dom('game-over-screen').hidden = screen !== 'game-over';
 
+    if (this.classicEntry && screen === 'menu') {
+      this.classicEntry = false;
+      const url = new URL(location.href);
+      if (url.searchParams.has('classic')) {
+        url.searchParams.delete('classic');
+        history.replaceState(history.state, '', url);
+      }
+    }
+
     if ((screen === 'paused' || (previous === 'paused' && screen === 'playing')) && this.cache.audio.exists('pause.mp3')) {
       this.sound.play('pause.mp3', { volume: 0.22 });
     }
     switch (screen) {
       case 'playing':
-        if (this.music?.isPaused) this.music.resume();
-        else if (!this.music?.isPlaying) this.music?.play();
         this.game.canvas.focus();
         break;
       case 'paused':
-        this.music?.pause();
+        dom('pause-screen').classList.toggle('classic-entry', this.classicEntry);
         dom('resume-button').focus();
         break;
       case 'game-over':
-        this.music?.stop();
         dom('final-score').textContent = dom('score').textContent;
         dom('retry-button').focus();
         break;
@@ -367,6 +425,7 @@ class Field extends Phaser.Scene {
         dom('start-button').focus();
         break;
     }
+    this.syncMusic();
   }
   private resetWorld(difficulty = this.world.difficulty) {
     // Vary only the pickups between runs, preserving the original enemy sequence.
@@ -378,7 +437,7 @@ class Field extends Phaser.Scene {
     for (const image of this.images.values()) image.destroy(); this.images.clear();
     for (const effect of this.effects) effect.sprite.destroy(); this.effects = [];
     for (const flash of this.flashes) { flash.circle.destroy(); flash.text?.destroy(); } this.flashes = [];
-    this.feedback.clear(); this.shield.clear(); this.grounded = false; this.landingUntil = this.helmetUntil = 0;
+    this.feedback.clear(); this.shield.clear(); this.landingUntil = this.helmetUntil = 0;
     this.showScreen(next);
     this.renderWorld(0);
   }
@@ -417,18 +476,25 @@ class Field extends Phaser.Scene {
       }
       if (rocket.returned) motion.spin ??= { start: rocket.age, rate: rocket.vx < 0 ? -RETURN_SPIN : RETURN_SPIN };
     }
-    for (const [index, event] of events.entries()) {
-      if (this.upgraded && !this.reduced) this.feedback.burst(x(event.x), y(event.y - (event.type === 'jump' ? TUNING.playerHalfY : 0)),
-        event.type === 'deflect' || event.type === 'shot' ? 'spark' : event.type === 'hit' || event.type === 'plane-destroyed' || event.type === 'explosion' ? 'hit' : event.type === 'stomp' ? 'stomp' : 'dust');
-      // The hit and the destruction arrive on the same step. Play one
-      // lower-pitched detonation instead of stacking identical audio.
-      const aircraftHit = event.type === 'explosion' && events[index + 1]?.type === 'plane-destroyed';
-      if (!aircraftHit && this.cache.audio.exists(SOUND[event.type])) {
-        const sound = event.type === 'plane-destroyed' ? { volume: 0.32, rate: 0.8 }
-          : { volume: event.type === 'deflect' ? 0.34 : event.type === 'jump' ? 0.16 : 0.24,
-              rate: event.type === 'stomp' ? 0.85 : event.type === 'deflect' ? 1.15 : 1 };
-        this.sound.play(SOUND[event.type], sound);
+    if (events.length && this.cache.audio.exists('explosion.mp3')) {
+      const voices = this.sound.getAll<Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound>('explosion.mp3');
+      const blast = mixExplosion(events, voices);
+      if (blast) this.sound.play('explosion.mp3', blast);
+    }
+    for (const event of events) {
+      const cue = SOUND[event.type];
+      if (cue) {
+        const file = this.upgraded && cue.remastered ? cue.remastered : cue.file;
+        if (this.cache.audio.exists(file)) this.sound.play(file, { volume: cue.volume, rate: cue.rate ?? 1 });
       }
+      if (event.type === 'one-up') continue;
+      if (event.type === 'jump' || event.type === 'land') {
+        if (event.type === 'land') this.landingUntil = this.world.time + 0.1;
+        if (this.upgraded && !this.reduced) this.feedback.burst(x(event.x), y(event.y - TUNING.playerHalfY), 'dust');
+        continue;
+      }
+      if (this.upgraded && !this.reduced) this.feedback.burst(x(event.x), y(event.y),
+        event.type === 'deflect' || event.type === 'shot' ? 'spark' : event.type === 'stomp' ? 'stomp' : 'hit');
       if (event.type === 'hit') continue;
       if (event.type === 'deflect') this.helmetUntil = this.world.time + 0.16;
       if (event.type === 'shot' && this.turrets.length) {
@@ -438,7 +504,6 @@ class Field extends Phaser.Scene {
         mount.firedAt = this.world.time;
         if (this.upgraded) continue;
       }
-      if (event.type === 'jump') continue;
       if (event.type === 'deflect' || event.type === 'shot') {
         const circle = this.add.rectangle(x(event.x), y(event.y), this.reduced ? 4 : 10, this.reduced ? 4 : 10, 0xfff1b3, 0.8).setDepth(60);
         const text = event.type === 'deflect' ? this.add.text(x(event.x), y(event.y) - 25, 'RETURN +100', { fontFamily: 'BobPixel, monospace', fontSize: '12px', color: '#fff2bd', stroke: '#172326', strokeThickness: 4 }).setOrigin(0.5).setDepth(61) : undefined;
@@ -521,13 +586,7 @@ class Field extends Phaser.Scene {
     // pose for a full second as the original two-key idle clip does.
     if (this.upgraded && p.grounded && Math.abs(p.vx) <= 0.3) playerKey.frame = this.world.time % 3.2 > 3.08 ? 21300002 : 21300000;
     this.paint(this.playerImage, playerKey.texture, playerKey.frame, p.x, p.y, 0.627926, 0.627926, p.facing < 0);
-    if (dt && p.grounded && !this.grounded && !p.respawnAt && this.world.time > 0.1) {
-      this.landingUntil = this.world.time + 0.1;
-      if (this.upgraded && !this.reduced) this.feedback.burst(x(p.x), y(p.y - TUNING.playerHalfY), 'dust');
-      if (this.upgraded && this.cache.audio.exists('squash.wav')) this.sound.play('squash.wav', { volume: 0.055, rate: 0.7 });
-    }
-    this.grounded = p.grounded;
-    if (this.upgraded && !this.reduced && this.world.time < this.landingUntil) {
+    if (this.upgraded && !this.reduced && p.grounded && this.world.time < this.landingUntil) {
       const h = this.playerImage.displayHeight;
       this.playerImage.setDisplaySize(this.playerImage.displayWidth * 1.08, h * 0.9).setY(this.playerImage.y + h * 0.05);
     }
@@ -635,6 +694,7 @@ class Field extends Phaser.Scene {
       planes: this.world.planes.map(p => ({ ...p })), rockets: this.world.rockets.map(r => ({ ...r })),
       artillery: this.world.artillery.length, images: this.images.size,
       presentation: { upgraded: this.upgraded, reduced: this.reduced, particles: this.feedback.count, effects: this.effects.length, flashes: this.flashes.length,
+        music: this.music ? { key: this.music.key, playing: this.music.isPlaying, paused: this.music.isPaused } : null,
         water: this.waterImage.texture.key, playerTexture: this.playerImage.texture.key,
         oneUpTexture: this.oneUpImage.visible ? this.oneUpImage.texture.key : null,
         rocketAngles: this.world.rockets.map(r => this.images.get(r.id)!.rotation),

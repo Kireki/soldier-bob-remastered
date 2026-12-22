@@ -65,6 +65,21 @@ test('a standing jump matches the damped 50 Hz arc and keeps horizontal air cont
   assert.equal(s.player.vx, running.player.vx);
 });
 
+test('a jump emits one landing, but spawning and respawning are silent', () => {
+  const s = fresh();
+  function eventsAfter(seconds, jump = false) {
+    for (let i = 0; i < Math.round(seconds / STEP); i++) s.step(STEP, { move: 0, jump: jump && i === 0 });
+    return s.drainEvents().map(event => event.type);
+  }
+  assert.deepEqual(eventsAfter(0.5), []);
+  assert.deepEqual(eventsAfter(1.5, true), ['jump', 'land']);
+  s.hitPlayer();
+  assert.deepEqual(eventsAfter(1), ['hit']);
+  assert.deepEqual(eventsAfter(1.5, true), ['jump', 'land']);
+  s.reset(); s.enemies = []; s.spawning = false;
+  assert.deepEqual(eventsAfter(0.5), []);
+});
+
 test('original banks support Bob and the gap permits a fall', () => {
   const s = settled(); assert.ok(Math.abs(s.player.y + 6.402) < 0.02);
   s.player.x = 15; advance(s, 0.7); assert.equal(s.hits, 1);
@@ -174,7 +189,10 @@ test('Classic offers one delayed 1UP on the opposite bank at ground level and ca
   assert.equal(s.grit, 1); assert.equal(s.oneUp, item);
   assert.ok(item.age >= 20); assert.equal(s.oneUpReadyAt, 0);
   s.player.x = item.x;
-  advance(s, STEP);
+  s.step(STEP, { move: 0, jump: false });
+  assert.deepEqual(s.drainEvents(), [{ type: 'one-up', x: item.x, y: item.y }]);
+  s.step(STEP, { move: 0, jump: false });
+  assert.deepEqual(s.drainEvents(), []);
   assert.equal(s.grit, 2); assert.equal(s.oneUp, null);
   assert.ok(s.oneUpReadyAt >= s.time + 8 && s.oneUpReadyAt <= s.time + 14);
   advance(s, 14.1);

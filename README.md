@@ -15,7 +15,9 @@ Open the Local URL printed by Vite (normally `http://127.0.0.1:5173/`). The game
 
 Choose your graphics on the title screen. Press **Start**, then select **Modern** or **Classic** to begin playing. The picker focuses Modern on first launch and the last mode played on later visits. **Back** or **Esc** returns to the title. **How to play** covers both modes in one guide.
 
-Open [`/?classic`](http://127.0.0.1:5173/?classic) to load the original splash and go straight into a run with Classic rules and sprites. The pause menu for this shortcut has Resume, Restart, Exit to menu and Sound. **Esc → Exit to menu** lets you change graphics and choose a new difficulty.
+The Classic splash plays the original MIDI arrangement. Returning to the main menu switches back to the **Last Light** remix in either graphics mode. If the browser blocks autoplay, click the title artwork to hear the music before starting. During a run, **Remastered** graphics use the new level soundtrack and **Classic** graphics use the original music. Jump, landing, 1UP and turret sounds also follow the graphics setting, independently of difficulty.
+
+Open [`/?classic`](http://127.0.0.1:5173/?classic) for the original splash. When loading finishes, press **Start** or **Enter** to play with Classic rules and sprites. The pause menu for this shortcut has Resume, Restart, Exit to menu and Sound. Retries keep `?classic` and the compact pause menu. **Exit to menu** clears `?classic` and restores the full pause menu for subsequent runs.
 
 | Control | Action |
 | --- | --- |

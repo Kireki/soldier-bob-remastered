@@ -122,6 +122,11 @@ try {
     return data;
   };
   const api = expression => evaluate(`window.__soldierBob.${expression}`);
+  const checkMusic = async (key, paused = false) => {
+    const music = 'window.__soldierBob.snapshot().presentation.music';
+    await wait(`${music}?.key === ${JSON.stringify(key)} && ${music}.${paused ? 'paused' : 'playing'}`);
+    assert.deepEqual(await evaluate(music), { key, playing: !paused, paused });
+  };
   await send('Page.navigate', { url: devURL }); await send('Page.bringToFront');
   await wait('Boolean(window.__soldierBob) && !document.getElementById("start-button").disabled');
   assert.ok(await evaluate('performance.now() - performance.getEntriesByName("bob-splash")[0].startTime >= 1350'), 'Fast loads leave time to see Bob march');
@@ -278,6 +283,7 @@ try {
   assert.equal((await api('snapshot()')).started, false, 'Keyboard help navigation leaves the game at the menu');
   await click('graphics-classic');
   assert.ok(await evaluate('document.getElementById("graphics-classic").checked'));
+  await checkMusic('menu.mp3');
   await click('how-button');
   const classicPortraits = await checkBattlePlan();
   assert.ok(classicPortraits.every(url => !remasteredPortraits.includes(url)), 'Battle plan updates Bob for Classic graphics');
@@ -290,12 +296,14 @@ try {
   const classic = await api('snapshot()');
   assert.equal(classic.presentation.upgraded, false, 'Classic selection carries into gameplay');
   assert.equal(classic.difficulty, 'modern', 'Classic graphics do not change difficulty');
+  await checkMusic('bgm.mp3');
   assert.equal(await evaluate('document.getElementById("health-label").textContent'), 'Grit');
   assert.ok(!classic.presentation.playerTexture.startsWith('upgrade:'));
   await checkField(); await checkHud(3);
   assert.equal(await evaluate('document.querySelector("#pause-screen #art-button").textContent'), 'Classic');
   await toggleSetting('art-button');
   assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Remastered');
+  await checkMusic('remastered.mp3');
   const start = await api('snapshot()');
   assert.ok(start.presentation.upgraded && start.presentation.playerTexture.startsWith('upgrade:'));
   await key('KeyD', true);
@@ -307,7 +315,9 @@ try {
   await key('Escape', true); await key('Escape', false); assert.equal((await api('snapshot()')).paused, true);
   const pausedTime = (await api('snapshot()')).time; await sleep(150);
   assert.equal((await api('snapshot()')).time, pausedTime, 'Pause freezes simulation');
+  await checkMusic('remastered.mp3', true);
   await click('resume-button'); assert.equal((await api('snapshot()')).paused, false);
+  await checkMusic('remastered.mp3');
   await api('scenario("movement")'); await api('advance(0.5)'); await api('live()');
   await key('KeyD', true); await wait('window.__soldierBob.snapshot().player.vx > 1');
   await evaluate('window.dispatchEvent(new Event("blur"))');
@@ -519,6 +529,7 @@ try {
     await wait('document.querySelector("#start-button").offsetWidth > 0 && !document.querySelector("#start-button").disabled');
     assert.ok(await evaluate('document.getElementById("field").inert && document.getElementById("loading").hidden'));
     const menu = await api('snapshot()');
+    await checkMusic('menu.mp3');
     assert.equal(menu.gritReadyAt, 0, 'Exit clears recovery');
     assert.deepEqual([menu.started, menu.paused, menu.gameOver, menu.grit, menu.score], [false, false, false, 3, 0]);
   };
@@ -583,6 +594,7 @@ try {
     await wait('document.getElementById("game-over-screen").offsetWidth > 0');
     assert.equal(await evaluate('Number(document.getElementById("final-score").textContent)'), initial.score);
     const over = await api('snapshot()');
+    assert.ok(!over.presentation.music?.playing, 'Game over stops level music');
     assert.equal(over.gritReadyAt, 0, 'Zero Grit ends recovery');
     await escape(); await evaluate('window.dispatchEvent(new Event("blur"))');
     await evaluate('window.dispatchEvent(new Event("focus"))');
@@ -592,10 +604,12 @@ try {
   };
   await depleteGrit(); await screenshot('game-over');
   await click('retry-button'); await checkFreshRun();
+  await checkMusic('remastered.mp3');
   await depleteGrit();
   await click('game-over-exit-button'); await checkMenu();
   await openPicker(); await click('difficulty-classic'); await checkFreshRun();
   assert.ok(await evaluate('document.getElementById("graphics-remastered").checked'), 'Difficulty leaves graphics unchanged');
+  await checkMusic('remastered.mp3');
   assert.equal(await evaluate('document.getElementById("health-label").textContent'), 'Lives');
   const fullLives = await api('scenario("grit")');
   assert.equal(fullLives.difficulty, 'classic');
@@ -617,7 +631,9 @@ try {
   assert.equal(pausedPickup.difficulty, 'classic');
   assert.deepEqual(pausedPickup.oneUp, pickup.oneUp);
   assert.equal(pausedPickup.presentation.oneUpTexture, 'one-up:classic');
+  assert.ok(!pausedPickup.presentation.music?.playing, 'Changing graphics while paused keeps music silent');
   await click('restart-button'); await checkFreshRun();
+  await checkMusic('bgm.mp3');
   const restarted = await api('snapshot()');
   assert.deepEqual([restarted.difficulty, restarted.oneUp, restarted.presentation.oneUpTexture], ['classic', null, null]);
   await escape(); await click('exit-button'); await checkMenu();
@@ -626,6 +642,37 @@ try {
   await click('back-button');
   await openPicker('classic'); await click('difficulty-modern'); await checkFreshRun();
   assert.equal((await api('snapshot()')).difficulty, 'modern');
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: devURL + '?classic&source=test#play' });
+  await wait('location.search === "?classic&source=test" && document.getElementById("start-button")?.offsetWidth > 0');
+  await checkMusic('menu-classic.mp3');
+  await evaluate('document.fonts.ready');
+  await screenshot('classic-start-mobile', 390, 844);
+  await key('Enter', true); await key('Enter', false);
+  await checkMusic('bgm.mp3');
+  assert.equal((await api('snapshot()')).difficulty, 'classic');
+  assert.equal(await evaluate('location.search'), '?classic&source=test');
+  await depleteGrit();
+  assert.equal(await evaluate('location.href'), devURL + '?classic&source=test#play', 'Game over keeps the Classic shortcut');
+  await click('retry-button'); await checkFreshRun();
+  assert.equal(await evaluate('location.href'), devURL + '?classic&source=test#play', 'Retry keeps the Classic shortcut');
+  await escape();
+  assert.ok(await evaluate('Array.from(document.querySelectorAll("#pause-screen .visual-setting")).every(row => !row.offsetWidth)'),
+    'Retry keeps the compact pause menu');
+  await escape();
+  await depleteGrit();
+  assert.equal(await evaluate('performance.getEntriesByType("resource").some(r => r.name.endsWith("/menu.mp3"))'), false,
+    'The Classic shortcut skips the remixed title track until returning to the main menu');
+  await click('game-over-exit-button');
+  assert.equal(await evaluate('location.href'), devURL + '?source=test#play', 'Exit to menu removes only the Classic shortcut');
+  await checkMenu();
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await openPicker('classic'); await click('difficulty-classic'); await checkFreshRun();
+  await checkMusic('bgm.mp3');
+  await escape();
+  assert.ok(await evaluate('["art-button", "effects-button"].every(id => document.getElementById(id).offsetWidth > 0)'),
+    'A new Classic run from the main menu restores both visual settings');
+  await click('exit-button'); await checkMenu();
   assert.deepEqual(errors, [], 'No development browser exceptions');
   assert.deepEqual(failedRequests, [], 'No failed asset requests');
 
@@ -644,7 +691,7 @@ try {
       if (file !== base && !file.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
       const full = file === base ? path.join(base, 'index.html') : file;
       if (full.endsWith('.js')) await scripts.promise;
-      if (/\.(mp3|wav)$/.test(full)) await audio.promise;
+      if (full.endsWith('.mp3')) await audio.promise;
       const data = await readFile(full); res.writeHead(200, { 'Content-Type': mime[path.extname(full)] || 'application/octet-stream' }); res.end(data);
     } catch { res.writeHead(404).end(); }
   });
@@ -690,7 +737,7 @@ try {
   assert.ok(await evaluate('document.getElementById("graphics-classic").checked && document.getElementById("start-button").offsetWidth > 0'), 'Pause graphics selection carries back to the main menu');
   const hasClassicSplash = 'performance.getEntriesByType("resource").some(r => r.name.endsWith("/Visual/splash.png"))';
   assert.equal(await evaluate(hasClassicSplash), false, 'Normal launch does not fetch the original splash');
-  // Block audio again to inspect the classic loader before auto-start even on localhost.
+  // Hold back audio so we can inspect the Classic loader before Start appears.
   await send('Network.setCacheDisabled', { cacheDisabled: true });
   audio = Promise.withResolvers();
   await send('Page.navigate', { url: productionURL + '?classic' });
@@ -699,6 +746,13 @@ try {
   assert.ok(await evaluate('document.getElementById("start-screen").hidden && document.getElementById("field").inert'));
   await screenshot('classic-loader');
   audio.resolve();
+  await wait('document.getElementById("start-button").offsetWidth > 0');
+  assert.ok(await evaluate('document.getElementById("loading").hidden && document.getElementById("field").inert'));
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#splash button, #splash input")).filter(el => el.offsetWidth).map(el => el.id)'),
+    ['start-button'], 'The Classic splash offers only Start');
+  await evaluate('document.fonts.ready');
+  await screenshot('classic-start');
+  await click('start-button');
   await wait('document.getElementById("splash").hidden && !document.getElementById("field").inert');
   await checkField(); await checkHud(3);
   assert.equal(await evaluate('document.getElementById("health-label").textContent'), 'Lives');
@@ -708,12 +762,19 @@ try {
     ['resume-button', 'restart-button', 'exit-button', 'sound-button'], 'Direct Classic launch keeps only sound and run actions');
   assert.ok(await evaluate('Array.from(document.querySelectorAll("#pause-screen .visual-setting")).every(row => !row.offsetWidth)'));
   await screenshot('classic-pause');
+  assert.equal(await evaluate('location.search'), '?classic', 'Pausing keeps the Classic shortcut');
   await click('sound-button');
   assert.equal(await evaluate('document.getElementById("sound-button").textContent'), 'Off');
   await click('exit-button');
   await wait('document.getElementById("start-button").offsetWidth > 0 && !document.documentElement.classList.contains("classic-loading")');
+  assert.equal(await evaluate('location.href'), productionURL, 'Exiting to the menu clears the Classic shortcut');
   assert.ok(await evaluate('document.getElementById("graphics-classic").checked'));
-  await openPicker('classic'); await escape();
+  await wait('performance.getEntriesByType("resource").some(r => r.name.endsWith("/menu.mp3"))');
+  await openPicker('classic'); await click('difficulty-modern'); await escape();
+  assert.ok(await evaluate('["art-button", "effects-button"].every(id => document.getElementById(id).offsetWidth > 0)'),
+    'Leaving the shortcut via pause restores the full pause menu');
+  assert.equal(await evaluate('document.getElementById("sound-button").textContent'), 'Off', 'Leaving the shortcut preserves mute');
+  await click('exit-button');
   await send('Network.setCacheDisabled', { cacheDisabled: false });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await send('Page.navigate', { url: productionURL });
@@ -751,7 +812,7 @@ try {
   assert.ok(await evaluate(`${enlargedBob}.toDataURL() === ${bobCanvas}.toDataURL()`), 'Enlarged Bob matches gameplay preview');
   assert.deepEqual(errors, [], 'No production browser exceptions');
   assert.deepEqual(failedRequests, [], 'No failed production asset requests');
-  console.log(JSON.stringify({ result: 'pass', browser: browserVersion.product, checks: ['splash and main menu', 'battle plan sprites in both graphics modes', 'how to play and keyboard navigation', 'independent difficulty and graphics', 'Classic lives and 1UP artwork', 'classic loader and direct start', 'keyboard movement', 'jump', 'pause settings and exit', 'score and Grit HUD', 'sequential Grit recovery and pause', 'zero Grit, game over, retry and exit', 'blur and held-input reset', 'deflection and plane destruction', 'stomp', 'body damage', 'restart', 'natural spawning', 'art comparison preserves state and bounds', 'return sparks and expiry', 'reduced effects', 'restart effect cleanup', 'presentation pause', 'production load', 'production debug exclusion', 'production reference and animation'], snapshots: { returned, stomped, hit }, screenshots: output }, null, 2));
+  console.log(JSON.stringify({ result: 'pass', browser: browserVersion.product, checks: ['splash and main menu', 'menu music and graphics-based level music', 'battle plan sprites in both graphics modes', 'how to play and keyboard navigation', 'independent difficulty and graphics', 'Classic lives and 1UP artwork', 'classic loader and direct start', 'keyboard movement', 'jump', 'pause settings and exit', 'score and Grit HUD', 'sequential Grit recovery and pause', 'zero Grit, game over, retry and exit', 'blur and held-input reset', 'deflection and plane destruction', 'stomp', 'body damage', 'restart', 'natural spawning', 'art comparison preserves state and bounds', 'return sparks and expiry', 'reduced effects', 'restart effect cleanup', 'presentation pause', 'production load', 'production debug exclusion', 'production reference and animation'], snapshots: { returned, stomped, hit }, screenshots: output }, null, 2));
   await request('Browser.close').catch(() => {});
 } finally {
   socket?.close();

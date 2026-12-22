@@ -130,6 +130,23 @@ kbd { white-space: nowrap; box-shadow: 0 2px #0f1919 }
   font: clamp(19px, 3svh, 25px)/1 BobPixel, monospace;
   color: #202c30; background: #f3bb5f; --rim: #ffe6a3; --shade: #c17a3c;
 }
+/* The Classic splash has room for a single action between the title and rockets. */
+.classic-loading #start-screen { display: block; width: 100%; margin: 0 }
+.classic-loading #start-screen > :not(#start-button) { display: none }
+.classic-loading #start-button {
+  margin: auto; width: 48%; min-width: 104px; height: clamp(28px, min(3.75vw, 6.67svh), 60px);
+  font-size: 1.3em; color: #381b0a; background: #fff; border: .14em solid;
+  box-shadow: .2em .2em #ee7500; outline-color: #381b0a;
+}
+.classic-loading #start-button svg { display: block; color: #ee7500; height: .85em }
+.classic-loading #start-button:hover { background: #ffba55; filter: none }
+.classic-loading #start-button:active { transform: translate(.15em, .15em); box-shadow: none }
+@media (max-width: 560px) and (max-aspect-ratio: 4/3) {
+  .classic-loading #splash .menu-slot:has(#start-screen:not([hidden])) {
+    top: 100%; left: 0; width: 100%; transform: translateY(8px);
+  }
+  .classic-loading #start-button { height: 44px; font-size: 16px }
+}
 #how-button, #difficulty-classic, #difficulty-back {
   font: clamp(14px, 2.2svh, 18px)/1 BobPixel, monospace;
   color: #fff0bd; background: #2b4245; --rim: #627976; --shade: #1c3035;

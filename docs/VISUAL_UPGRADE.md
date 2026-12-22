@@ -14,7 +14,7 @@ Run `npm run dev`, then open the printed Local URL. The title screen defaults to
 
 The initial HTML includes the splash styles, pixel landscape, title and Bob’s seven-frame march. On fast connections, Bob crosses the bar over 1.2 seconds and the full bar stays visible for another 150 ms. Time spent loading the game counts toward that minimum. The bar never runs ahead of the assets, and the menu waits for the first game frame. Reduced motion keeps Bob still and skips the minimum display time.
 
-On narrow screens the landscape crops from the left to preserve the proportions of the trees and sun. The `?classic` shortcut loads the Unity splash with its own progress bar and enters gameplay with Classic graphics and rules. Only that shortcut requests the original splash. Its [compact pause menu](visual-upgrade/reference/classic-pause.png) keeps Sound and the three run actions. Both difficulties retain all pause settings on a normal launch.
+On narrow screens the landscape crops from the left to preserve the proportions of the trees and sun. The `?classic` shortcut loads the original Unity splash. Its progress bar gives way to a single **Start** button that launches Classic graphics and rules. Only that shortcut requests the original splash. Its [compact pause menu](visual-upgrade/reference/classic-pause.png) keeps Sound and the three run actions. Both difficulties retain all pause settings on a normal launch.
 
 [Loading screen](visual-upgrade/reference/loading.png) · [Classic loader](visual-upgrade/reference/classic-loader.png) · [How to play with Remastered graphics](visual-upgrade/reference/how-to-play.png) · [How to play with Classic graphics](visual-upgrade/reference/classic-guide.png)
 

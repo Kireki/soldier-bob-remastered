@@ -15,7 +15,7 @@ export type Enemy = Actor;
 export type Plane = Actor & { health: number; nextRocket: number; nextEnemy: number };
 export type Rocket = Actor & { returned: boolean; ignorePlayerUntil: number };
 export type Artillery = Actor;
-type ContactEvent = Vec & { type: 'jump' | 'stomp' | 'deflect' | 'hit' | 'explosion' | 'shot' };
+type ContactEvent = Vec & { type: 'jump' | 'land' | 'one-up' | 'stomp' | 'deflect' | 'hit' | 'explosion' | 'shot' };
 export type GameEvent = ContactEvent | (Vec & { type: 'plane-destroyed'; id: number; facing: number });
 export type Box = Vec & { halfX: number; halfY: number };
 export type Contact = { depth: number; normal: Vec };
@@ -169,6 +169,7 @@ export class Simulation {
   private nextId = 1;
   private nextPlane = 2;
   private lastGround = -Infinity;
+  private awaitingSpawnLanding = true;
   private bufferedJump = -Infinity;
   private horizontalAxis = 0;
   private random: () => number;
@@ -188,6 +189,7 @@ export class Simulation {
     this.grit = MAX_GRIT; this.gritReadyAt = 0;
     this.oneUp = null; this.oneUpReadyAt = 0;
     this.nextId = 1; this.nextPlane = 2; this.lastGround = this.bufferedJump = -Infinity;
+    this.awaitingSpawnLanding = true;
     this.horizontalAxis = 0;
     this.random = seededRandom(this.seed); this.pickupRandom = seededRandom(~pickupSeed);
     this.spawning = true;
@@ -205,6 +207,7 @@ export class Simulation {
     if (this.oneUp) {
       this.oneUp.age += dt;
       if (!this.player.respawnAt && nearBox(this.oneUp, this.playerBox(), 0.75)) {
+        this.emit('one-up', this.oneUp);
         this.oneUp = null; this.grit++;
         this.scheduleOneUp();
       }
@@ -292,6 +295,7 @@ export class Simulation {
     if (p.respawnAt) {
       if (this.time < p.respawnAt) return;
       Object.assign(p, this.config.playerStart, { vx: 0, vy: 0, grounded: false, protectedUntil: this.time + 2, respawnAt: 0 });
+      this.awaitingSpawnLanding = true;
       this.lastGround = -Infinity; this.bufferedJump = -Infinity;
       this.horizontalAxis = 0;
     }
@@ -472,10 +476,16 @@ export class Simulation {
       this.gritReadyAt = this.grit < MAX_GRIT ? this.gritReadyAt + GRIT_RECOVERY_SECONDS : 0;
     }
     const previousFoot = this.player.y - TUNING.playerHalfY;
+    const wasGrounded = this.player.grounded;
     // A fatal contact ends the tick before later actors can spawn or score.
     this.movePlayer(dt, input);
     if (!this.gameOver) this.moveEnemies(dt, previousFoot);
     if (!this.gameOver) { this.movePlanes(dt); this.moveProjectiles(dt); }
+    // Bob spawns just above the bank. Ignore that short drop and any contact interrupted by a hit or stomp.
+    if (!wasGrounded && this.player.grounded && !this.player.respawnAt && !this.gameOver) {
+      if (!this.awaitingSpawnLanding) this.emit('land', this.player);
+      this.awaitingSpawnLanding = false;
+    }
     if (!this.gameOver && this.difficulty === 'classic') this.updateOneUp(dt);
     this.enemies = this.enemies.filter(e => e.alive); this.planes = this.planes.filter(p => p.alive);
     this.rockets = this.rockets.filter(r => r.alive); this.artillery = this.artillery.filter(s => s.alive);
