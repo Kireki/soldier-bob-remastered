@@ -1,10 +1,10 @@
 # Stage 2 playable core
 
-Status: implemented and verified for mechanics review on 2026-12-08. The baseline capture was committed as `47520f6` before this work. The original Unity project and captured baseline data remain unchanged.
+The practice core was first verified on 2026-12-08. The movement revision on 2026-12-22 restores Bob's saved Unity forces, input smoothing, gravity and drag. The baseline capture was committed as `47520f6` before this work.
 
 ## Play and review
 
-Run `npm ci` and `npm run dev` from the repository root, then open Vite's Local URL. This is a desktop keyboard practice field with unlimited respawns, using the original art. It is not the final lives/menu/progression flow.
+Run `npm ci` and `npm run dev` from the repository root, then open Vite's Local URL. The desktop keyboard practice field has unlimited respawns. Use the Art switch to play with the original sprites.
 
 ![Practice core in Chrome](playable-core/reference/gameplay.png)
 
@@ -29,24 +29,25 @@ The first successful return on a rocket awards 100; stomps award 50; aircraft de
 
 ## Reconstruction choices and provisional tuning
 
-The Unity runtime was not available for original-build verification. These choices are explicit improvements/reconstructions, not measurements of identical Unity feel:
+Bob's movement uses the [saved scene and input settings](BASELINE_SPEC.md#input-and-bobs-movement-v) and the forces in [characterMovement.js](../baseline/Assets/Scripts/characterMovement.js). The original Unity runtime was unavailable. The measurements below come from the browser simulation.
 
 | Area | Current rule |
 | --- | --- |
 | Simulation | 120 fixed steps/second; render-frame catch-up capped at 50 ms; pause resets the accumulator. |
-| Movement | Maximum 14 units/s; ground acceleration 110, air acceleration 70; ground braking 145, air braking 8. |
-| Jump | Upward speed 24 units/s, gravity 36 units/s²; 100 ms edge allowance and 120 ms jump buffer. |
+| Movement | Horizontal axis rises and falls at 3/s and snaps through zero on reversal. Speed setting 5 gives 500 force at full input on mass 10, or 50 units/s² before drag on ground and in air. |
+| Drag | Linear drag 2 on both axes. With sustained input Bob approaches 24 units/s. Releasing a key lets him coast as the input axis returns to zero. |
+| Jump | Force 12,000 over 0.02 s adds 24 units/s before drag and gravity (9.81 × 3). The 100 ms edge allowance and 120 ms jump buffer remain. |
 | Ground contact | Convex source polygons; only normals with upward component above 0.6 establish grounded state. |
 | Player terrain/body proxy | Axis-aligned half-width 0.6, half-height 0.8. |
 | Helmet | Upper half of a radius-0.94 dome centered 0.13 units above Bob's root. |
 | Rocket | Launch-time aim at Bob minus 2 vertical units; fixed speed 22 units/s; swept radius-0.18 contact at a nose offset of 2 units. |
 | Return | Reflect against the contact normal without speed gain; one return bonus per rocket. The outgoing missile follows its updated direction visually. |
-| Stomp | Downward crossing of the enemy top takes priority over body damage and gives an upward bounce of 14 units/s. |
+| Stomp | Landing on the enemy top cancels the fall, then the original 4,000 force over 0.02 s launches Bob upward at 8 units/s. |
 | Practice hit | Hide for 0.4 s, reset to the original safe starting point with zero velocity, protect for 2 s. |
 | Spawns | Aircraft after 2 s then every 5 s; each plane drops an enemy after 1 s then every 9 s, and rockets after 2 s then every 3 s. |
 | Artillery | Bump a site once per new contact episode; upward shot speed 25 units/s; each shot damages the struck plane once. |
 
-These proxies deliberately make contact order and traversal testable. Exact helmet shape, missile/visual alignment, speed, and forgiveness should be assessed through play before the art upgrade expands. The renderer uses source sprite bounds for visual sizing; the simulation does not reproduce Unity's full rigidbody/slider-joint solver. Artillery sites are fixed collision mechanisms rather than simulated spring joints.
+The movement model assumes each 50 Hz Unity tick retains 96% of velocity after forces. Fractional steps reproduce that decay at 120 Hz, with keyboard input sampled each step. A standing jump rises 4.65 units, peaks after 0.475 s and lands after 1.18 s on level ground. After a half-second run from rest, Bob reaches 11.71 units/s. On a long flat surface he coasts another 8.16 units in the first second after release. Contact friction, sleeping and slider joints are not simulated. Artillery sites use fixed collision surfaces.
 
 The core corrects several documented original quirks: Down/S do not jump; walls do not grant jumps; the same impact cannot both return a missile and damage Bob; artillery targets what it strikes; repeated callbacks cannot multiply plane-destruction points. The four-death/three-icon behavior is not reproduced because full lives are outside this practice milestone.
 
@@ -72,7 +73,7 @@ Results for this delivery:
 | Check | Result |
 | --- | --- |
 | TypeScript and production build | Pass |
-| Simulation tests | 19 pass, including source-gap traversal, ground normals, buffering/edge timing, returns, side hits, stomps, once-only score, artillery contact/hits, spawn scheduling, and a two-minute bounded-state run. |
+| Simulation tests | 23 pass, including the 50 Hz movement comparison, jump arc, reversals, steering reset, gap traversal in both directions, contacts, scoring, spawn schedules and a two-minute bounded-state run. |
 | Render-rate independence | Equal simulated outcomes at 30 and 120 rendering frames/s. |
 | Long-frame protection | A 10-second frame gap advances at most six fixed steps, with pause resetting carry. |
 | Development browser | Chrome 158.0.8127.89: real keyboard movement/jump, pause/resume, blur/input clearing, restart, natural spawning, and controlled collision scenarios pass. |

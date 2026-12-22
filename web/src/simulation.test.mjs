@@ -9,15 +9,77 @@ function advance(s, seconds, move = 0, jump = false) {
 }
 function settled() { const s = fresh(); advance(s, 0.5); assert.equal(s.player.grounded, true); return s; }
 
+test('running and coasting follow the saved Unity force, axis and drag settings', () => {
+  const s = settled();
+  // Extend the starting bank to measure sustained speed without reaching the gap.
+  s.config = { ...config, terrain: [{ id: 1, name: 'track', kind: 'ground', points: [
+    { x: -100, y: -10 }, { x: 100, y: -10 }, { x: 100, y: -7.202 }, { x: -100, y: -7.202 },
+  ] }] };
+  // Independent 50 Hz reference: axis changes by 3 / 50 each tick, force
+  // adds axis * 500 / 10 / 50, then drag removes 2 / 50 of the velocity.
+  let axis = 0, speed = 0;
+  for (let tenth = 1; tenth <= 40; tenth++) {
+    const move = tenth <= 30 ? 1 : 0;
+    for (let tick = 0; tick < 5; tick++) {
+      axis = move ? Math.min(1, axis + 0.06) : Math.max(0, axis - 0.06);
+      speed = (speed + axis) * 0.96;
+    }
+    advance(s, 0.1, move);
+    assert.ok(Math.abs(s.player.vx - speed) < 0.3, `at ${tenth / 10}s: expected ~${speed}, got ${s.player.vx}`);
+  }
+  assert.equal(s.hits, 0);
+});
+test('reversing snaps the input axis while Bob keeps his momentum', () => {
+  const s = settled();
+  advance(s, 0.4, 1);
+  const before = s.player.vx;
+  advance(s, 0.1, -1);
+  assert.equal(s.player.facing, -1);
+  assert.ok(s.player.vx > 0 && s.player.vx < before * 0.8);
+  advance(s, 0.3, -1);
+  assert.ok(s.player.vx < 0);
+});
+test('restart and respawn clear any residual steering', () => {
+  const s = settled();
+  advance(s, 0.3, 1);
+  s.hitPlayer(); advance(s, 0.6);
+  assert.equal(s.player.x, config.playerStart.x);
+  advance(s, 0.3, -1);
+  s.reset(); advance(s, 0.5);
+  assert.equal(s.player.x, config.playerStart.x);
+});
+test('a standing jump matches the damped 50 Hz arc and keeps horizontal air control', () => {
+  const s = settled(), running = settled();
+  const floor = s.player.y;
+  let height = 0, apex = 0, ticks = 0;
+  do {
+    advance(s, STEP, 0, ticks === 0);
+    ticks++;
+    if (s.player.y - floor > height) { height = s.player.y - floor; apex = ticks * STEP; }
+  } while (!s.player.grounded && ticks * STEP < 2);
+  assert.ok(Math.abs(height - 4.65) < 0.05, `jump height ${height}`);
+  assert.ok(Math.abs(apex - 0.48) < 0.02);
+  assert.ok(Math.abs(ticks * STEP - 1.18) < 0.025);
+  advance(s, 0.4, 1, true); advance(running, 0.4, 1);
+  assert.equal(s.player.grounded, false);
+  assert.equal(s.player.vx, running.player.vx);
+});
+
 test('original banks support Bob and the gap permits a fall', () => {
   const s = settled(); assert.ok(Math.abs(s.player.y + 6.402) < 0.02);
   s.player.x = 15; advance(s, 0.7); assert.equal(s.hits, 1);
   advance(s, 0.5); assert.ok(s.player.protectedUntil > s.time); assert.ok(Math.abs(s.player.x - config.playerStart.x) < 0.01);
 });
-test('jump carries Bob across the captured shore gap', () => {
-  const s = settled(); s.player.x = 7; s.player.vx = 14;
-  advance(s, 1.5, 1, true);
-  assert.ok(s.player.x > 23); assert.equal(s.hits, 0); assert.equal(s.player.grounded, true);
+test('a running jump from either bank crosses the captured shore gap', () => {
+  for (const move of [1, -1]) {
+    const s = settled();
+    if (move === -1) s.player.x = 27;
+    advance(s, 0.5, move);
+    assert.ok(s.player.grounded);
+    advance(s, 1.25, move, true);
+    assert.ok(move === 1 ? s.player.x > 23 : s.player.x < 8);
+    assert.equal(s.hits, 0); assert.equal(s.player.grounded, true);
+  }
 });
 test('side-wall contact cannot grant a jump', () => {
   const s = fresh(); Object.assign(s.player, { x: -7.4, y: -2, vx: -14 });

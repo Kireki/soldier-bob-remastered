@@ -175,7 +175,9 @@ try {
   await screenshot('start'); await click('start-button');
   await wait('window.__soldierBob.snapshot().started');
   const start = await api('snapshot()');
-  await key('KeyD', true); await sleep(300); await key('KeyD', false);
+  await key('KeyD', true);
+  await wait(`window.__soldierBob.snapshot().player.x > ${start.player.x + 0.5}`);
+  await key('KeyD', false);
   const moved = await api('snapshot()'); assert.ok(moved.player.x > start.player.x + 0.5, 'Keyboard movement');
   await key('Space', true); await sleep(90); await key('Space', false);
   assert.ok((await api('snapshot()')).player.vy > 0, 'Keyboard jumping');
@@ -184,10 +186,15 @@ try {
   assert.equal((await api('snapshot()')).time, pausedTime, 'Pause freezes simulation');
   await click('resume-button'); assert.equal((await api('snapshot()')).paused, false);
   await api('scenario("movement")'); await api('advance(0.5)'); await api('live()');
-  await key('KeyD', true); await sleep(150); await evaluate('window.dispatchEvent(new Event("blur"))');
+  await key('KeyD', true); await wait('window.__soldierBob.snapshot().player.vx > 1');
+  await evaluate('window.dispatchEvent(new Event("blur"))');
   assert.equal((await api('snapshot()')).paused, true, 'Blur pauses');
-  await click('resume-button'); await sleep(220);
-  assert.ok(Math.abs((await api('snapshot()')).player.vx) < 1, 'Held movement cleared by blur');
+  const blurred = await api('snapshot()');
+  await click('resume-button');
+  // The key clears on blur, but Bob coasts while the axis and velocity decay.
+  await wait(`window.__soldierBob.snapshot().time >= ${blurred.time + 0.7}`);
+  const coasted = await api('snapshot()');
+  assert.ok(coasted.player.vx >= 0 && coasted.player.vx < blurred.player.vx, 'Bob slows after blur without a keyup');
   await key('KeyD', false);
 
   await api('scenario("deflect")'); const returned = await api('advance(2)');
@@ -199,9 +206,18 @@ try {
     assert.equal(feet[0].frame, frame);
     assert.equal(Math.round(feet[0].bottom), 610, 'Flattened troop stays on the bank');
   };
-  checkSquash(await api('advance(0.32)'), 0);
+  // Measure the animation from contact, independent of Bob's fall speed.
+  const landing = await evaluate(`(() => {
+    for (let i = 0; i < 120; i++) {
+      const state = window.__soldierBob.advance(1 / 120);
+      if (state.stomps) return state;
+    }
+    throw new Error('Bob did not stomp the troop');
+  })()`);
+  assert.equal(landing.player.vy, 8, 'Stomp applies the original upward impulse');
+  checkSquash(landing, 0);
   await click('art-button'); checkSquash(await api('snapshot()'), 0);
-  await click('art-button'); checkSquash(await api('advance(0.13)'), 1);
+  await click('art-button'); checkSquash(await api('advance(0.22)'), 1);
   await screenshot('troop-stomp');
   const stomped = await api('advance(0.15)');
   assert.equal(stomped.presentation.squashFeet.length, 0, 'Squash expires');

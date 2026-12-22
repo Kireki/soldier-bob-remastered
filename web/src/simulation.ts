@@ -17,9 +17,19 @@ export type GameEvent = ContactEvent | (Vec & { type: 'plane-destroyed'; id: num
 export type Box = Vec & { halfX: number; halfY: number };
 export type Contact = { depth: number; normal: Vec };
 export const STEP = 1 / 120;
+// Saved 1level.unity Rigidbody2D and characterMovement.js values. Unity
+// applies jump and stomp forces for one source tick, independent of STEP.
+const UNITY = {
+  step: 0.02, mass: 10, linearDrag: 2, gravity: 9.81, gravityScale: 3,
+  speed: 5, jumpForce: 120, stompForce: 4000,
+} as const;
 export const TUNING = {
-  speed: 14, acceleration: 110, airAcceleration: 70, braking: 145, airBraking: 8,
-  gravity: 36, jumpSpeed: 24, stompSpeed: 14, coyote: 0.1, jumpBuffer: 0.12,
+  axisSensitivity: 3, axisGravity: 3, axisDead: 0.001,
+  acceleration: UNITY.speed * 100 / UNITY.mass,
+  gravity: UNITY.gravity * UNITY.gravityScale,
+  jumpSpeed: UNITY.jumpForce * 100 * UNITY.step / UNITY.mass,
+  stompSpeed: UNITY.stompForce * UNITY.step / UNITY.mass,
+  coyote: 0.1, jumpBuffer: 0.12,
   playerHalfX: 0.6, playerHalfY: 0.8, helmetRadius: 0.94, helmetOffsetY: 0.13,
   rocketSpeed: 22, rocketRadius: 0.18, rocketTipOffset: 2, explosionRadius: 2,
 } as const;
@@ -30,6 +40,22 @@ const length = (v: Vec) => Math.hypot(v.x, v.y);
 const unit = (v: Vec): Vec => { const n = length(v) || 1; return { x: v.x / n, y: v.y / n }; };
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const approach = (a: number, b: number, amount: number) => a < b ? Math.min(a + amount, b) : Math.max(a - amount, b);
+
+// Model the 50 Hz update v' = retention * (v + a * step), x' = x + v' * step.
+// Fractional powers preserve its velocity decay on the 120 Hz clock. Summing
+// the same update gives displacement = (a * dt - change in v) * responseTime.
+const retention = 1 - UNITY.linearDrag * UNITY.step;
+const responseTime = retention / UNITY.linearDrag;
+function moveWithDrag(body: Body, ax: number, ay: number, dt: number) {
+  const blend = 1 - retention ** (dt / UNITY.step);
+  const dvx = (ax * responseTime - body.vx) * blend;
+  const dvy = (ay * responseTime - body.vy) * blend;
+  body.x += (ax * dt - dvx) * responseTime;
+  body.y += (ay * dt - dvy) * responseTime;
+  body.vx += dvx;
+  body.vy += dvy;
+}
+
 export function reflect(velocity: Vec, normal: Vec): Vec {
   const n = unit(normal); const projection = 2 * dot(velocity, n);
   return { x: velocity.x - projection * n.x, y: velocity.y - projection * n.y };
@@ -117,6 +143,7 @@ export class Simulation {
   private nextPlane = 2;
   private lastGround = -Infinity;
   private bufferedJump = -Infinity;
+  private horizontalAxis = 0;
   private randomState: number;
   private seed: number;
   private turretContacts = new Set<number>();
@@ -128,6 +155,7 @@ export class Simulation {
   reset() {
     this.time = this.score = this.returns = this.stomps = this.hits = this.destroyedPlanes = 0;
     this.nextId = 1; this.nextPlane = 2; this.lastGround = this.bufferedJump = -Infinity;
+    this.horizontalAxis = 0;
     this.randomState = this.seed; this.turretContacts.clear(); this.spawning = true;
     Object.assign(this.player, this.config.playerStart, { vx: 0, vy: 0, grounded: false, facing: 1, protectedUntil: 0, respawnAt: 0 });
     this.enemies = []; this.planes = []; this.rockets = []; this.artillery = []; this.events = [];
@@ -201,19 +229,22 @@ export class Simulation {
       if (this.time < p.respawnAt) return;
       Object.assign(p, this.config.playerStart, { vx: 0, vy: 0, grounded: false, protectedUntil: this.time + 2, respawnAt: 0 });
       this.lastGround = -Infinity; this.bufferedJump = -Infinity;
+      this.horizontalAxis = 0;
     }
     if (input.jump) this.bufferedJump = this.time;
     if (p.grounded) this.lastGround = this.time;
     if (this.time - this.bufferedJump <= TUNING.jumpBuffer && this.time - this.lastGround <= TUNING.coyote) {
-      p.vy = TUNING.jumpSpeed; p.grounded = false;
+      p.vy += TUNING.jumpSpeed; p.grounded = false;
       this.bufferedJump = this.lastGround = -Infinity; this.emit('jump', p);
     }
     const move = clamp(input.move, -1, 1);
-    const acceleration = move ? (p.grounded ? TUNING.acceleration : TUNING.airAcceleration) : (p.grounded ? TUNING.braking : TUNING.airBraking);
-    p.vx = approach(p.vx, move * TUNING.speed, acceleration * dt);
-    if (move) p.facing = Math.sign(move);
-    p.vy -= TUNING.gravity * dt;
-    p.x += p.vx * dt; p.y += p.vy * dt;
+    // InputManager's Horizontal axis snaps through zero on a direction change.
+    if (move * this.horizontalAxis < 0) this.horizontalAxis = 0;
+    const rate = move ? TUNING.axisSensitivity : TUNING.axisGravity;
+    this.horizontalAxis = approach(this.horizontalAxis, move, rate * dt);
+    if (Math.abs(this.horizontalAxis) < TUNING.axisDead) this.horizontalAxis = 0;
+    if (this.horizontalAxis) p.facing = Math.sign(this.horizontalAxis);
+    moveWithDrag(p, this.horizontalAxis * TUNING.acceleration, -TUNING.gravity, dt);
     const contacts = this.terrainContact(p, TUNING.playerHalfX, TUNING.playerHalfY);
     p.grounded = contacts.some(c => c.normal.y > 0.6);
     const touched = new Set<number>();
@@ -242,6 +273,7 @@ export class Simulation {
       const top = enemy.y + 0.45, foot = this.player.y - TUNING.playerHalfY;
       const horizontal = Math.abs(this.player.x - enemy.x) < TUNING.playerHalfX + 0.55;
       if (horizontal && this.player.vy < 0 && previousFoot >= top - 0.12 && foot <= top && foot > top - 0.65) {
+        // The top contact cancels downward motion before the stomp impulse.
         enemy.alive = false; this.player.y = top + TUNING.playerHalfY + 0.01; this.player.vy = TUNING.stompSpeed;
         this.player.grounded = false; this.lastGround = -Infinity;
         this.score += 50; this.stomps++; this.emit('stomp', enemy);
