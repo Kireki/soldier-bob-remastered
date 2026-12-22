@@ -52,6 +52,16 @@ npm run test:browser
 
 This uses installed Google Chrome on macOS, runs development and production checks, and writes screenshots into a temporary `soldier-bob-core-qa` directory. Set `CHROME_PATH` to an installed Chrome executable on another host, `BOB_DEV_URL` to an alternative dev preview URL, or `BOB_QA_DIR` for a different screenshot destination. The smoke check closes its own Chrome and temporary production server; it leaves the separately started dev server alone.
 
+## Publish to GitHub Pages
+
+The [Pages workflow](.github/workflows/pages.yml) runs manually on `main`. It installs locked dependencies with Node.js 24, runs the simulation tests and type checker, builds the game, and uploads only `dist/`. The Unity project and source files stay out of the site. A push alone does not publish a release.
+
+1. Push the workflow and game changes to `main`.
+2. In [Settings → Pages](https://github.com/Kireki/soldier-bob-remastered/settings/pages), select **GitHub Actions** as the publishing source. [GitHub requires a qualifying plan for private repositories](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). The published game and its assets will be public even if the repository stays private.
+3. Open [Actions → Publish to GitHub Pages](https://github.com/Kireki/soldier-bob-remastered/actions/workflows/pages.yml), select **Run workflow** on `main`, and follow the deployment URL in the run summary. Repeat this step for each release.
+
+The expected project URL is `https://kireki.github.io/soldier-bob-remastered/`. Append `?classic` for direct Classic play or `art-review.html` for the art reference. The production portion of `npm run test:browser` checks all three under the project path.
+
 ## Project references
 
 - [Roadmap](ROADMAP.md)

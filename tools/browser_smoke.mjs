@@ -633,10 +633,14 @@ try {
   // Hold scripts, then audio, so even a fast local load exercises both splash states.
   const scripts = Promise.withResolvers();
   let audio = Promise.withResolvers();
+  // Serve only the project path so root-relative requests fail as they would on Pages.
+  const projectPath = '/soldier-bob-remastered/';
   production = createServer(async (req, res) => {
     try {
-      const file = path.resolve(root, 'dist', '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
+      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      if (!pathname.startsWith(projectPath)) { res.writeHead(404).end(); return; }
       const base = path.join(root, 'dist');
+      const file = path.resolve(base, pathname.slice(projectPath.length));
       if (file !== base && !file.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
       const full = file === base ? path.join(base, 'index.html') : file;
       if (full.endsWith('.js')) await scripts.promise;
@@ -645,7 +649,7 @@ try {
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(resolve => production.listen(0, '127.0.0.1', resolve));
-  const productionURL = `http://127.0.0.1:${production.address().port}/`;
+  const productionURL = `http://127.0.0.1:${production.address().port}${projectPath}`;
   await send('Page.navigate', { url: productionURL }); await send('Page.bringToFront');
   await wait('document.getElementById("splash") && document.getElementById("field")?.inert');
   assert.equal(await evaluate('getComputedStyle(document.getElementById("field")).visibility'), 'hidden');

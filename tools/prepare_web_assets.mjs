@@ -58,7 +58,8 @@ for (const asset of inventory.assets) {
   const bytes = await readFile(path.join(root, asset.path));
   if (createHash('sha256').update(bytes).digest('hex') !== asset.sha256) throw new Error('Baseline media changed: ' + asset.path);
   await writeFile(dest, asset.path === classicSplash ? compressSplash(bytes) : bytes);
-  media[key] = '/assets/' + webPath;
+  // Phaser and the art review load these URLs directly, outside Vite's URL rewriting.
+  media[key] = './assets/' + webPath;
   // Only the ?classic page background needs the splash. Phaser preloads every texture.
   if (asset.category !== 'png' || asset.path === classicSplash) continue;
   const sprites = {};
