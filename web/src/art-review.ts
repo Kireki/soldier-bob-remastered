@@ -1,5 +1,5 @@
 import baseline from './generated/baseline.json';
-import { actorSheets, ANIMATION_SPEED, ART_LABELS, CYCLES, cycleFrame, PALETTE, sampleAnimation, scenery, terrain, TROOP_HEIGHT_SCALE, water } from './art.ts';
+import { actorSheets, ANIMATION_SPEED, ART_LABELS, CYCLES, cycleFrame, PALETTE, sampleAnimation, scenery, terrain, TROOP_HEIGHT_SCALE, turretFrame, water } from './art.ts';
 import './art-review.css';
 import { burstFrame, impactBurst, planeBursts } from './feedback.ts';
 
@@ -11,7 +11,7 @@ for (const [name, hex] of Object.entries(PALETTE)) {
 const actors = actorSheets();
 const idleBob = actors.find(s => s.source.includes('characterIdle'))!.frames[0];
 const sheets = actors.filter(s => !s.source.includes('Idle') && !s.source.includes('explosion') && !s.source.includes('Squash'));
-const sizes = [[41.33, 41.33], [33.04, 20.83], [465.4, 256.77], [106.97, 42.79]];
+const sizes = [[41.33, 41.33], [33.04, 20.83], [465.4, 256.77], [106.97, 42.79], [65.83, 45.26]];
 const sources = await Promise.all(sheets.map(s => new Promise<HTMLImageElement>((resolve, reject) => {
   const img = new Image(); img.onload = () => resolve(img); img.onerror = reject;
   img.src = baseline.textures[s.source as keyof typeof baseline.textures].url;
@@ -54,11 +54,11 @@ for (const scale of [1, 4]) for (const side of [0, 1]) {
   const caption = document.createElement('figcaption'); caption.textContent = `${side ? 'Remaster' : 'Original'} / ${scale}×`;
   figure.append(c, caption); document.getElementById('native')!.append(figure);
 }
-function showCycle(id: string, frames: HTMLCanvasElement[], order: readonly number[], scale = 3) {
+function showCycle(id: string, frames: HTMLCanvasElement[], order: readonly number[], scale = 3, labels?: string[]) {
   for (const [i, index] of order.entries()) {
     const frame = frames[index];
     const figure = document.createElement('figure'); frame.style.width = `${frame.width * scale}px`; frame.style.height = `${frame.height * scale}px`;
-    const caption = document.createElement('figcaption'); caption.textContent = `POSE ${i + 1}`;
+    const caption = document.createElement('figcaption'); caption.textContent = labels?.[i] ?? `POSE ${i + 1}`;
     figure.append(frame, caption); document.getElementById(id)!.append(figure);
   }
 }
@@ -66,6 +66,8 @@ showCycle('bob-cycle', sheets[0].frames, baseline.clips.character_run.keys.map(k
 showCycle('troop-cycle', sheets[1].frames, CYCLES.enemyMove.order);
 showCycle('plane-cycle', sheets[2].frames, CYCLES.plane.order, 1);
 showCycle('rocket-cycle', sheets[3].frames, CYCLES.rocket.order);
+showCycle('turret-cycle', sheets[4].frames, [...CYCLES.turret.order, 4, 5], 3,
+  ['HOVER 1', 'HOVER 2', 'HOVER 3', 'HOVER 4', 'RECOIL', 'RECOVERY']);
 const blastFrames = actors.find(s => s.source.includes('explosion'))!.frames;
 const previews = Array.from(document.querySelectorAll<HTMLCanvasElement>('.blasts canvas'), (display, i) => {
   const ctx = display.getContext('2d')!;
@@ -116,9 +118,10 @@ const timings = [
   { clip: baseline.clips.enemyMove, speed: ANIMATION_SPEED.enemyMove, cycle: 'enemyMove' },
   { clip: baseline.clips.plane, speed: ANIMATION_SPEED.plane, cycle: 'plane' },
   { clip: baseline.clips.rocket, speed: ANIMATION_SPEED.rocket, cycle: 'rocket' },
+  { clip: baseline.clips.turret, speed: 1, cycle: 'turret' },
 ] as const;
 let animationStarted = 0;
-const lastFrames = ['', '', '', ''];
+const lastFrames = rows.map(() => '');
 const animationToggle = document.querySelector<HTMLInputElement>('#animate')!;
 animationToggle.addEventListener('change', () => { animationStarted = performance.now(); lastFrames.fill(''); });
 const animate = (time: number) => {
@@ -131,7 +134,8 @@ const animate = (time: number) => {
     for (const row of rows) {
       const { clip, speed, cycle } = timings[row.sheet], age = Math.max(0, time - animationStarted) / 1000;
       const originalIndex = (sampleAnimation(clip, age, speed).frame - 21300000) / 2;
-      const upgradedIndex = cycle ? cycleFrame(cycle, age) : (sampleAnimation(clip, age, speed, true).frame - 21300000) / 2;
+      const upgradedIndex = cycle === 'turret' ? turretFrame(age, (age + 1) % 2)
+        : cycle ? cycleFrame(cycle, age) : (sampleAnimation(clip, age, speed, true).frame - 21300000) / 2;
       const stamp = `${originalIndex}:${upgradedIndex}`;
       if (lastFrames[row.sheet] === stamp) continue;
       lastFrames[row.sheet] = stamp;

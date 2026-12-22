@@ -34,6 +34,19 @@ export class PixelFeedback {
   private graphics: Phaser.GameObjects.Graphics;
   constructor(scene: Phaser.Scene) { this.graphics = scene.add.graphics().setDepth(59); }
   get count() { return this.particles.length; }
+  // Called after update clears the shared surface. The flash contracts
+  // toward the muzzle before the barrel starts to return.
+  muzzleFlash(x: number, y: number, age: number) {
+    if (age < 0 || age >= 0.08) return;
+    const height = age < 0.045 ? 22 : 12;
+    const cx = Math.round(x), bottom = Math.round(y);
+    this.graphics.fillStyle(0xdf7750).fillRect(cx - 8, bottom - 6, 16, 6);
+    this.graphics.fillStyle(0xedb75b).fillRect(cx - 6, bottom - height + 6, 12, height - 6);
+    this.graphics.fillRect(cx - 2, bottom - height, 4, height);
+    this.graphics.fillRect(cx - 10, bottom - 10, 4, 4).fillRect(cx + 6, bottom - 10, 4, 4);
+    this.graphics.fillStyle(0xfff0bd).fillRect(cx - 4, bottom - height + 8, 8, height - 8);
+    this.graphics.fillRect(cx - 1, bottom - height + 3, 2, height - 3);
+  }
   burst(x: number, y: number, kind: 'dust' | 'spark' | 'hit' | 'stomp') {
     const count = kind === 'spark' ? 16 : kind === 'hit' ? 12 : 8;
     const colors = kind === 'spark' ? [0xfff0bd, 0xedb75b, 0xa5b75f] : kind === 'hit' ? [0xdf7750, 0xedb75b, 0x829190] : [0xbc8050, 0xd8a268, 0xffe0b0];

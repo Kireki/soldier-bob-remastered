@@ -152,7 +152,6 @@ export class Simulation {
   private horizontalAxis = 0;
   private randomState: number;
   private seed: number;
-  private turretContacts = new Set<number>();
   private readonly banks: ReturnType<typeof patrolLimits>;
   constructor(config: WorldConfig, seed = 1937) {
     this.banks = patrolLimits(config.terrain);
@@ -164,7 +163,7 @@ export class Simulation {
     this.time = this.score = this.returns = this.stomps = this.hits = this.destroyedPlanes = 0;
     this.nextId = 1; this.nextPlane = 2; this.lastGround = this.bufferedJump = -Infinity;
     this.horizontalAxis = 0;
-    this.randomState = this.seed; this.turretContacts.clear(); this.spawning = true;
+    this.randomState = this.seed; this.spawning = true;
     Object.assign(this.player, this.config.playerStart, { vx: 0, vy: 0, grounded: false, facing: 1, protectedUntil: 0, respawnAt: 0 });
     this.enemies = []; this.planes = []; this.rockets = []; this.artillery = []; this.events = [];
     this.addEnemy(this.config.enemyStart.x, this.config.enemyStart.y);
@@ -255,20 +254,21 @@ export class Simulation {
     if (Math.abs(this.horizontalAxis) < TUNING.axisDead) this.horizontalAxis = 0;
     if (this.horizontalAxis) p.facing = Math.sign(this.horizontalAxis);
     moveWithDrag(p, this.horizontalAxis * TUNING.acceleration, -TUNING.gravity, dt);
+    const rising = p.vy > 0;
     const contacts = this.terrainContact(p, TUNING.playerHalfX, TUNING.playerHalfY);
     p.grounded = contacts.some(c => c.normal.y > 0.6);
-    const touched = new Set<number>();
-    for (const contact of contacts) if (contact.terrain.kind === 'turret') {
+    // Resolution stops the ascent. Only the crown under the mount can fire it,
+    // even if the corner of Bob's rectangular collider also hits the underside.
+    for (const { terrain, normal } of contacts) {
+      if (!rising || terrain.kind !== 'turret' || normal.y >= -0.6) continue;
+      const xs = terrain.points.map(point => point.x);
+      if (p.x <= Math.min(...xs) || p.x >= Math.max(...xs)) continue;
       const turret = [...this.config.turrets].sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
       if (!turret) continue;
-      const entered = !touched.has(turret.id) && !this.turretContacts.has(turret.id);
-      touched.add(turret.id);
-      if (entered) {
-        const shot = { ...this.actor(turret.x, turret.y), vy: 25 };
-        this.artillery.push(shot); this.score += 10; this.emit('shot', turret);
-      }
+      const shot = { ...this.actor(turret.x, turret.y), vy: 25 };
+      this.artillery.push(shot); this.score += 10; this.emit('shot', turret);
+      break;
     }
-    this.turretContacts = touched;
     if (p.y < -10) this.hitPlayer();
   }
   private moveEnemies(dt: number, previousFoot: number) {

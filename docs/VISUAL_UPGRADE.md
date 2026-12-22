@@ -4,17 +4,27 @@ Status: updated and verified for art-direction review on 2026-12-22. This is the
 
 ## Play and compare
 
-Run `npm run dev`, then open the printed Local URL. The game starts with remastered artwork. **Art: Remaster / Original** switches the scene during the same run, preserving every simulation value. **Art reference** opens `/art-review.html`, which is also included in the production build.
+Run `npm run dev`, then open the printed Local URL. The menu defaults to **Remastered** graphics. Select **Classic** to start with the original artwork. **Art: Remaster / Original** switches the scene during the same run, preserving every simulation value. **Art reference** opens `/art-review.html`, which is also included in the production build.
 
 ![Remastered playable slice](visual-upgrade/reference/remaster.png)
 
-[Original artwork at the same simulation state](visual-upgrade/reference/original.png). Both captures use the same fixed 1280 × 720 camera. The shores, gap, collision proxies, movement, spawn rules and scoring are unchanged. Bob and aircraft retain their original display bounds; the remastered troop is 30% taller. Both troop sprites now use the bottom of the collision box as their anchor, closing a one-pixel gap above the bank. Artillery still uses original artwork and is intentionally outside this representative set.
+[Original artwork at the same simulation state](visual-upgrade/reference/original.png). Both captures use the same fixed 1280 × 720 camera. Both art modes share terrain, collision geometry, movement, spawns and scoring. Bob and aircraft retain their original display bounds; the remastered troop is 30% taller. Both troop sprites now use the bottom of the collision box as their anchor, closing a one-pixel gap above the bank. Both artillery mounts retain their original placement and dimensions in either art mode.
+
+## Loading screen and main menu
+
+The initial HTML includes the splash styles, pixel landscape, title and Bob’s seven-frame march. Bob walks along the bar as Phaser loads each file. With reduced motion enabled, Bob stands still above the bar. When Phaser renders the first frame, the menu replaces the bar while the title and landscape stay in place.
+
+[Loading screen](visual-upgrade/reference/loading.png) · [How to play](visual-upgrade/reference/how-to-play.png)
+
+![Main menu with both graphics options showing Bob’s idle pose](visual-upgrade/reference/menu.png)
+
+The battle plan borrows the circled targets and arrows from the original Unity instructions. It shows the selected artwork for each maneuver. The keyboard controls sit above the field and the three diagrams stack on narrow screens.
 
 ## Visual standard
 
 The upgraded sprites retain Bob's oversized olive dome and warm helmet band, a square orange blob body, Gumbo's red helmet and round blue body, dark skull aircraft and orange exhaust. Exact original silhouettes are flexible. Bob’s 28-pixel brim overhangs his 24-pixel orange body by two pixels on each side. His eyes peek out under the brim above a straight scowl with short downturned corners. The near fist swings across his side while the smaller far hand slips behind the body. Both hands have a complete outline and a clear margin inside the frame. The dome, shading, band and brim are symmetric about the moving body center. The body and helmet shift one source pixel to either side during the march. The boots keep their existing positions throughout each step. Troops use fuller rounded bodies and soft oval feet while keeping the six-pose rolling motion, with the left foot hidden behind the body during its rearward crossing. Aircraft use a swept, foreshortened far wing hidden at the root by the fuselage, and a larger, brighter near wing drawn over the body. Wing surfaces cover the underslung engine pods, leaving their nozzle lips and exhaust protruding past the trailing edges.
 
-All art is hand-authored, code-native pixel construction in `web/src/art.ts`. It creates canvas textures at startup; no original PNG is overwritten. Gameplay and the reference page use these same drawing functions. Animation frames have stable origins, nearest-neighbor sampling and deliberately stepped outlines.
+The remastered game art is hand-authored in `web/src/art.ts`. It creates canvas textures at startup without overwriting the original PNGs. Gameplay and the reference page use these same drawing functions. Animation frames have stable origins, nearest-neighbor sampling and deliberately stepped outlines.
 
 | Asset | New source frame | Treatment |
 | --- | --- | --- |
@@ -22,9 +32,12 @@ All art is hand-authored, code-native pixel construction in `web/src/art.ts`. It
 | Gumbo | 32 × 26 | A continuous dark outline separates the red helmet, round body and boots from the background. The helmet and body stay fixed across all six poses. The eyes travel across the face as the boots cross. A darker boot passes behind the body while the near boot swings across it. The taller artwork grows upward from the collision box’s lower edge. |
 | Skull aircraft | 232 × 128 | Eight poses at 10 fps. The wings bank around fixed roots, carrying their pods and rivets with them. A reflection moves across the cockpit. The two engines pulse out of phase while the hull and skull stay fixed. |
 | Rocket | 80 × 32 | Four poses at 12.5 fps. The olive fins rock around a steady red nose and steel body. The flame flares and narrows, shedding sparks. Returned rockets turn green and tumble end over end in both art modes. |
+| Artillery turret | 48 × 33 | Four hover poses at 8 fps keep the casing level while the jets pulse out of phase. The firing mount flashes for 80 ms, then the barrel returns over the next 80 ms. Reduced effects keep the mount still. |
 | Explosion | 96 × 48 | Ten frames take a white flash through an expanding fireball, falling sparks and rising smoke curls. |
 | Squash | 32 × 20 | Two flattened troop poses keep their bottom edge on the bank. |
 | Scenery and terrain | 640 × 360 | Two screen pixels per environment texel at the review viewport; terrain surfaces come from the captured collision polygons. |
+
+![Bob activates the turret with a jump, shown at 2× gameplay size](visual-upgrade/reference/turret.gif)
 
 ![Banking aircraft, pulsing rocket and rolling troop](visual-upgrade/reference/air-and-ground.gif)
 
@@ -65,7 +78,7 @@ Feedback uses one graphics surface capped at 120 particles, with short lifetimes
 
 ## Side-by-side reference
 
-The reference page shows all four actors at gameplay size, Bob on the effective original and new 32 × 32 source grids at native and 4× scale, the shared palette and both environments. The strips show all seven march poses, six troop poses and four rocket poses at 3×, plus eight aircraft poses at native size. Animation is opt-in and shares gameplay timing. Bob keeps his reversed march. The troop plays in reverse at 7.5 fps. Each new troop, plane and rocket pose receives an equal share of its cycle. The original comparison uses the captured forward clips. The original sprite PNG crops are normalized to their effective pixel grid without smoothing; the remaster uses the actual runtime textures.
+The reference page shows all five actors at gameplay size, Bob on the effective original and new 32 × 32 source grids at native and 4× scale, the shared palette and both environments. The strips show all seven march poses, six troop poses, four rocket poses and six turret poses at 3×, plus eight aircraft poses at native size. Animation is opt-in and shares gameplay timing. Bob keeps his reversed march. The troop plays in reverse at 7.5 fps. Each new troop, plane and rocket pose receives an equal share of its cycle. The original comparison uses the captured forward clips. The original sprite PNG crops are normalized to their effective pixel grid without smoothing; the remaster uses the actual runtime textures.
 
 ![Original and remastered artwork reference](visual-upgrade/reference/art-reference.png)
 
@@ -73,8 +86,9 @@ The reference page shows all four actors at gameplay size, Bob on the effective 
 
 | Check | Result |
 | --- | --- |
-| Simulation regressions | All 19 tests pass, including frame-rate independence, collision priorities, scoring, gap traversal and the two-minute bounded-state run. |
+| Simulation regressions | All 30 tests pass, including frame-rate independence, collision priorities, scoring, gap traversal and the two-minute bounded-state run. |
 | TypeScript / production build | Pass. Game and reference are separate entry pages sharing the artwork module. The existing Phaser chunk-size advisory remains. |
+| Loading screen | The production browser check holds back scripts to verify the initial splash, then delays audio to check progress and Start availability. A separate failure check verified that a missing texture offers a retry and missing audio still allows play. |
 | Chrome | 159.0.8154.113: keyboard movement/jump, pause/resume, focus loss, held-input clearing, restart and natural spawns pass. |
 | Core outcomes | Helmet return plus plane destruction = 900; stomp = 50; body impact = one hit and no return. |
 | Artwork switch | Exact simulation state and Bob's display bounds match across original → remaster switching; inspected the paired captures for actor alignment. |
@@ -82,11 +96,12 @@ The reference page shows all four actors at gameplay size, Bob on the effective 
 | Troop outlines | The browser checks all six poses for exposed fill or highlight pixels. Every pixel that touches transparency above, below, left or right uses the same dark outline as Bob. |
 | Troop grounding | The six spin poses share identical helmet pixels and body width. Both flattened frames and every walking pose reach the last row of their texture. Both banks and both artwork modes place the sprite bottom at the collision foot position, rounding to screen row 610. |
 | Animation cycles | Chrome shows six troop frames, eight aircraft frames and four rocket frames in both the game and reference page. A screenshot check verifies that the diagonal rocket retains its bright exhaust core. |
+| Turret firing | Chrome verified all four hover frames, recoil and recovery on the active mount, unchanged display bounds across art modes, one projectile and 10 points. Simulation tests cover both turrets, including side contacts, landings, corner grazes and repeated jumps from below. |
 | Rocket spin | A reflected rocket turns 90° in 100 ms while its velocity stays constant. Switching art preserves the angle. Reduced effects keep the nose aligned with the return path. |
 | Explosions | Chrome verified the ten impact frames in order, staggered starts, six aircraft burst sizes, hull fade and cleanup. Reduced effects show a fading fireball for each contact and omit the secondary bursts. |
 | Feedback lifecycle | Helmet sparks appear and expire; restart clears effects and labels; pause freezes presentation. |
 | Reduced effects | Returns still work, particles remain absent and water stays fixed. Production initialization respects the system reduced-motion preference. |
-| Production reference | All four actor comparisons, native-scale canvases, all four pose strips and environment previews load without console exceptions or failed assets. Opt-in animation moves the troop’s face and feet and keeps Bob’s enlarged and gameplay previews in sync. |
+| Production reference | All five actor comparisons, native-scale canvases, all five pose strips and environment previews load without console exceptions or failed assets. Opt-in animation moves the troop’s face and feet and keeps Bob’s enlarged and gameplay previews in sync. |
 | Baseline | Original archive and captured baseline data unchanged. |
 
 Commands: `npm test`, `npm run build`, then `npm run test:browser` with the development server running. The browser check captures the live game, paired artwork states, helmet sparks and full reference page into its temporary QA directory. The stills come from that verified run. The march GIF rounds the captured clip timing to the nearest hundredth of a second. The aircraft, rocket and troop GIF samples the game textures together at 25 fps.

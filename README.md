@@ -13,6 +13,8 @@ npm run dev
 
 Open the Local URL printed by Vite (normally `http://127.0.0.1:5173/`). Asset preparation runs automatically. The original Unity project in `baseline/` is unchanged.
 
+When loading finishes, choose **Classic** or **Remastered** graphics and press **Start**. **How to play** covers the controls, helmet returns, stomps and artillery. Press **Esc** or select **Back** to return to the menu.
+
 | Control | Action |
 | --- | --- |
 | A / D or Left / Right | Move |
@@ -21,7 +23,7 @@ Open the Local URL printed by Vite (normally `http://127.0.0.1:5173/`). Asset pr
 | R | Restart the practice field |
 | F2, development build only | Show collision geometry |
 
-Land on enemies from above. Meet incoming rockets with the top of Bob's helmet to send them back. Bumping either artillery assembly fires upward. Practice hits respawn Bob; the full lives/game-over flow is a later milestone.
+Land on enemies from above. Meet incoming rockets with the top of Bob's helmet to send them back. Jump under either turret and strike its base with Bob's helmet to fire straight up. Practice hits respawn Bob; the full lives/game-over flow is a later milestone.
 
 Use **Art: Remaster / Original** to compare the artwork during the same run. **Effects: Full / Reduced** controls sparks, landing motion and animated water; the initial setting respects the system's reduced-motion preference. **Art reference** opens the side-by-side actor, pixel-construction and environment sheet at `/art-review.html`.
 

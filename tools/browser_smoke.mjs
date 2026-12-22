@@ -74,14 +74,19 @@ try {
     throw new Error('Browser condition timed out: ' + expression + '\n' + JSON.stringify(errors));
   };
   const click = async id => {
-    const p = await evaluate(`(() => { const r = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const p = await evaluate(`(() => {
+      const control = document.getElementById(${JSON.stringify(id)});
+      const r = (control.labels?.[0] ?? control).getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...p, button: 'left', clickCount: 1 });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...p, button: 'left', clickCount: 1 });
   };
   const key = (code, down) => send('Input.dispatchKeyEvent', {
     type: down ? 'keyDown' : 'keyUp', code,
     key: { Space: ' ', Escape: 'Escape', KeyD: 'd', KeyR: 'r' }[code] || code,
-    windowsVirtualKeyCode: { Space: 32, Escape: 27, KeyD: 68, KeyR: 82 }[code] || 0,
+    windowsVirtualKeyCode: { Enter: 13, Space: 32, Escape: 27, KeyD: 68, KeyR: 82 }[code] || 0,
+    ...(code === 'Enter' && down ? { text: '\r' } : {}),
   });
   const screenshot = async name => {
     const height = name === 'art-reference' ? await evaluate('document.documentElement.scrollHeight') : 720;
@@ -172,9 +177,59 @@ try {
   const steps = bobFrames.slice(0, 7);
   const uniquePoses = (top, bottom) => new Set(steps.map(p => p.slice(top * 32, bottom * 32).join())).size;
   assert.ok(uniquePoses(16, 23) >= 6 && uniquePoses(29, 32) >= 6, 'Both arms and boots animate through the stride');
-  await screenshot('start'); await click('start-button');
+  await screenshot('start');
+  assert.ok(await evaluate('document.getElementById("graphics-remastered").checked'), 'Remastered graphics by default');
+  await click('how-button');
+  const helpOpen = 'document.getElementById("how-to-play").open';
+  const checkBattlePlan = async () => {
+    await wait(helpOpen);
+    const { actors, portraits } = await evaluate(`(async () => {
+      const sprites = [...document.querySelectorAll('#how-to-play svg image[data-actor]')];
+      for (const url of new Set(sprites.map(sprite => sprite.href.baseVal))) {
+        if (!url.startsWith('data:image/')) throw new Error('Missing battle plan sprite');
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+      }
+      return {
+        actors: sprites.map(sprite => sprite.dataset.actor),
+        portraits: sprites.filter(sprite => sprite.dataset.actor === 'bob').map(sprite => sprite.href.baseVal),
+      };
+    })()`);
+    for (const actor of ['bob', 'jump', 'troop', 'plane', 'rocket', 'turret']) {
+      assert.ok(actors.includes(actor), 'Battle plan includes ' + actor);
+    }
+    return portraits;
+  };
+  const remasteredPortraits = await checkBattlePlan();
+  await evaluate('document.fonts.ready');
+  await screenshot('how-to-play');
+  await click('back-button');
+  await wait('!' + helpOpen);
+  assert.equal(await evaluate('document.activeElement.id'), 'how-button', 'Back restores focus to How to play');
+  await key('Enter', true); await key('Enter', false);
+  await wait(helpOpen);
+  await key('Escape', true); await key('Escape', false);
+  await wait('!' + helpOpen);
+  assert.equal((await api('snapshot()')).started, false, 'Keyboard help navigation leaves the game at the menu');
+  await click('graphics-classic');
+  assert.ok(await evaluate('document.getElementById("graphics-classic").checked'));
+  await click('how-button');
+  const classicPortraits = await checkBattlePlan();
+  assert.ok(classicPortraits.every(url => !remasteredPortraits.includes(url)), 'Battle plan updates Bob for Classic graphics');
+  await screenshot('how-to-play-classic');
+  await click('back-button');
+  await wait('!' + helpOpen);
+  await click('start-button');
   await wait('window.__soldierBob.snapshot().started');
+  const classic = await api('snapshot()');
+  assert.equal(classic.presentation.upgraded, false, 'Classic selection carries into gameplay');
+  assert.ok(!classic.presentation.playerTexture.startsWith('upgrade:'));
+  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Art: Original');
+  await click('art-button');
+  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Art: Remaster');
   const start = await api('snapshot()');
+  assert.ok(start.presentation.upgraded && start.presentation.playerTexture.startsWith('upgrade:'));
   await key('KeyD', true);
   await wait(`window.__soldierBob.snapshot().player.x > ${start.player.x + 0.5}`);
   await key('KeyD', false);
@@ -258,6 +313,13 @@ try {
   }
   const state = ({ presentation, ...simulation }) => simulation;
   assert.deepEqual(state(original), state(visual), 'Art switch preserves exact simulation state');
+  // Phaser computes display size from each sheet's intrinsic size and scale.
+  const mounts = snapshot => snapshot.presentation.turrets.map(({ x, y, width, height }) =>
+    [x, y, width, height].map(value => value.toFixed(6)));
+  assert.equal(visual.presentation.turrets.length, 2);
+  assert.deepEqual(mounts(original), mounts(visual), 'Turrets retain original placement and dimensions');
+  assert.ok(visual.presentation.turrets.every(t => t.texture === 'upgrade:Visual/environment/turret.png'));
+  assert.ok(original.presentation.turrets.every(t => t.texture === 'Visual/environment/turret.png'));
   assert.deepEqual(original.presentation.playerBounds, visual.presentation.playerBounds, 'Original display bounds preserved');
   assert.equal(original.presentation.playerTexture.startsWith('upgrade:'), false);
   await screenshot('visual-original'); await click('art-button');
@@ -278,6 +340,26 @@ try {
   await click('art-button');
   assert.ok((await api('snapshot()')).presentation.frames.planes[0] < 2, 'Original plane still uses two frames');
   await click('art-button');
+  await api('scenario("turret")');
+  const hover = new Set();
+  for (let i = 0; i < 4; i++) {
+    const idle = await api('advance(0.125)');
+    for (const t of idle.presentation.turrets) hover.add(t.frame);
+  }
+  assert.deepEqual(hover, new Set([0, 1, 2, 3]));
+  const fired = await api('advance(0.29,0,true)');
+  assert.deepEqual([fired.score, fired.artillery], [10, 1]);
+  const leftFrame = snapshot => snapshot.presentation.turrets.find(t => t.x < 640).frame;
+  assert.equal(leftFrame(fired), 4, 'Only the activated turret recoils');
+  assert.ok(fired.presentation.turrets.find(t => t.x > 640).frame < 4);
+  assert.deepEqual(mounts(fired), mounts(visual));
+  await screenshot('turret-fired');
+  await click('art-button');
+  assert.ok(leftFrame(await api('snapshot()')) < 2, 'Original turret uses its own clip');
+  await click('art-button');
+  assert.equal(leftFrame(await api('snapshot()')), 4);
+  assert.equal(leftFrame(await api('advance(0.08)')), 5, 'Barrel recovers');
+  assert.ok(leftFrame(await api('advance(0.1)')) < 4, 'Hover resumes');
   await api('scenario("deflect")');
   const incoming = await api('advance(0.20)');
   assert.equal(incoming.returns, 0);
@@ -340,22 +422,52 @@ try {
   assert.deepEqual(failedRequests, [], 'No failed asset requests');
 
   const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
+  // Hold scripts, then audio, so even a fast local load exercises both splash states.
+  const scripts = Promise.withResolvers(), audio = Promise.withResolvers();
   production = createServer(async (req, res) => {
     try {
       const file = path.resolve(root, 'dist', '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
       const base = path.join(root, 'dist');
       if (file !== base && !file.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
       const full = file === base ? path.join(base, 'index.html') : file;
+      if (full.endsWith('.js')) await scripts.promise;
+      if (/\.(mp3|wav)$/.test(full)) await audio.promise;
       const data = await readFile(full); res.writeHead(200, { 'Content-Type': mime[path.extname(full)] || 'application/octet-stream' }); res.end(data);
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(resolve => production.listen(0, '127.0.0.1', resolve));
   const productionURL = `http://127.0.0.1:${production.address().port}/`;
   await send('Page.navigate', { url: productionURL }); await send('Page.bringToFront');
+  await wait('document.getElementById("splash") && document.getElementById("field")?.inert');
+  assert.equal(await evaluate('getComputedStyle(document.getElementById("field")).visibility'), 'hidden');
+  assert.ok(await evaluate('document.getElementById("start-screen").hidden && !document.getElementById("loading").hidden'));
+  const titleTop = 'document.querySelector("#splash .title").getBoundingClientRect().top';
+  const initialTop = await evaluate(titleTop);
+  assert.ok(await evaluate('getComputedStyle(document.querySelector("#splash .runner")).backgroundImage.includes("data:image/png")'));
+  await screenshot('splash-initial');
+  scripts.resolve();
+  const loaded = 'Number(document.getElementById("load-bar")?.getAttribute("aria-valuenow"))';
+  await wait(loaded + ' >= 70');
+  assert.ok(await evaluate(loaded + ' < 100 && document.getElementById("start-button").disabled'));
+  await sleep(200);
+  await screenshot('splash');
+  audio.resolve();
   await wait('document.getElementById("start-button") && !document.getElementById("start-button").disabled');
+  assert.ok(await evaluate('document.getElementById("loading").hidden && document.querySelector("#splash #start-screen").offsetWidth > 0'));
+  assert.equal(await evaluate(titleTop), initialTop, 'The title stays put when the menu replaces the loader');
+  await wait('["classic", "remastered"].every(mode => document.getElementById("preview-" + mode).naturalWidth > 0)');
+  assert.ok(await evaluate('document.getElementById("field").inert && !!document.querySelector("#game canvas")'));
   assert.equal(await evaluate('typeof window.__soldierBob'), 'undefined', 'Development scenario controls excluded from production');
+  await click('graphics-classic');
+  await click('graphics-remastered');
+  await click('how-button');
+  await checkBattlePlan();
+  await evaluate('document.fonts.ready');
+  await screenshot('how-to-play-production');
+  await click('back-button');
   await click('start-button'); await sleep(300);
-  assert.equal(await evaluate('document.getElementById("start-screen").hidden'), true);
+  assert.ok(await evaluate('document.getElementById("splash").hidden && !document.getElementById("field").inert'));
+  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Art: Remaster');
   await screenshot('production');
   await click('art-button'); assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Art: Original');
   await click('effects-button'); assert.equal(await evaluate('document.getElementById("effects-button").getAttribute("aria-pressed")'), 'true');
@@ -366,10 +478,10 @@ try {
   // The reference is part of the production build and uses the runtime artwork.
   await send('Page.navigate', { url: productionURL + 'art-review.html' });
   await wait('document.body.dataset.ready === "true"'); await evaluate('document.fonts.ready');
-  assert.equal(await evaluate('document.querySelectorAll("#actors .actor").length'), 4);
+  assert.equal(await evaluate('document.querySelectorAll("#actors .actor").length'), 5);
   assert.equal(await evaluate('document.querySelectorAll("#native canvas").length'), 4);
   assert.equal(await evaluate('document.querySelectorAll("#bob-cycle canvas").length'), 7);
-  for (const [name, count] of [['troop', 6], ['plane', 8], ['rocket', 4]]) {
+  for (const [name, count] of [['troop', 6], ['plane', 8], ['rocket', 4], ['turret', 6]]) {
     const unique = await evaluate(`new Set(Array.from(document.querySelectorAll("#${name}-cycle canvas"), c => c.toDataURL())).size`);
     assert.equal(unique, count, 'Distinct poses in ' + name + ' cycle');
   }
@@ -386,16 +498,16 @@ try {
   const restingBob = await evaluate(enlargedBob + '.toDataURL()');
   await evaluate('document.getElementById("animate").click()');
   const changed = new Set();
-  for (let i = 0; i < 30 && changed.size < 4; i++) {
+  for (let i = 0; i < 30 && changed.size < 5; i++) {
     await sleep(50);
     (await evaluate(previews)).forEach((data, j) => { if (data !== resting[j]) changed.add(j); });
   }
-  assert.equal(changed.size, 4, 'All four actor previews animate');
+  assert.equal(changed.size, 5, 'All five actor previews animate');
   await wait(`${enlargedBob}.toDataURL() !== "${restingBob}"`);
   assert.ok(await evaluate(`${enlargedBob}.toDataURL() === ${bobCanvas}.toDataURL()`), 'Enlarged Bob matches gameplay preview');
   assert.deepEqual(errors, [], 'No production browser exceptions');
   assert.deepEqual(failedRequests, [], 'No failed production asset requests');
-  console.log(JSON.stringify({ result: 'pass', browser: browserVersion.product, checks: ['load', 'keyboard movement', 'jump', 'pause', 'blur and held-input reset', 'deflection and plane destruction', 'stomp', 'body damage', 'restart', 'natural spawning', 'art comparison preserves state and bounds', 'return sparks and expiry', 'reduced effects', 'restart effect cleanup', 'presentation pause', 'production load', 'production debug exclusion', 'production reference and animation'], snapshots: { returned, stomped, hit }, screenshots: output }, null, 2));
+  console.log(JSON.stringify({ result: 'pass', browser: browserVersion.product, checks: ['splash and main menu', 'battle plan sprites in both graphics modes', 'how to play and keyboard navigation', 'graphics selection', 'keyboard movement', 'jump', 'pause', 'blur and held-input reset', 'deflection and plane destruction', 'stomp', 'body damage', 'restart', 'natural spawning', 'art comparison preserves state and bounds', 'return sparks and expiry', 'reduced effects', 'restart effect cleanup', 'presentation pause', 'production load', 'production debug exclusion', 'production reference and animation'], snapshots: { returned, stomped, hit }, screenshots: output }, null, 2));
   await request('Browser.close').catch(() => {});
 } finally {
   socket?.close();

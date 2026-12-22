@@ -4,27 +4,243 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Soldier Bob: run, jump, and send enemy rockets back with your helmet." />
-    <meta name="theme-color" content="#141b20" />
+    <meta name="theme-color" content="#182326" />
     <title>Soldier Bob</title>
+    <!-- The first paint must work without the game bundle, fonts or asset server. -->
+    <style>
+      body { margin: 0; overflow: hidden; background: #182326 }
+      #field[inert] { visibility: hidden }
+      #splash {
+        position: fixed; inset: 0; z-index: 100; overflow: hidden; display: grid; place-items: center;
+        background: linear-gradient(#14242e, #293e47 49%, #6f6963 76%, #e0a16d 95%);
+        color: #fff0bd; font: bold clamp(12px, 1.8vmin, 16px)/1.4 'Courier New', monospace;
+        text-transform: uppercase; letter-spacing: .12em; --loaded: 0%;
+      }
+      #load-error, #splash.failed .loading { display: none }
+      #splash.failed #load-error { display: block }
+      #splash svg { display: block; shape-rendering: crispEdges }
+      #splash .sky { position: absolute; width: 100%; height: 100% }
+      #splash .horizon { position: absolute; bottom: 0; width: 100%; height: 32%; min-width: 90svh }
+      #splash .intro { position: relative; width: min(84vw, 88svh, 720px); margin-bottom: 4svh; text-align: center }
+      #splash .insignia { width: 26%; margin: 0 auto 3.5% }
+      #splash .title { width: 100% }
+      /* Reserve the same space for the loader and menu to keep the title still. */
+      #splash .menu-slot { height: clamp(244px, 42svh, 344px); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center }
+      #splash .loading { width: 72%; padding-top: 12% }
+      @media (max-height: 480px) {
+        #splash .menu-slot { height: 202px }
+        #splash .intro { margin-bottom: 0 }
+      }
+      #splash .track {
+        position: relative; height: clamp(10px, 1.8svh, 16px); background: #17272e;
+        border: 3px solid #14242b; box-shadow: 0 0 0 2px #85958a, 0 5px #14242b;
+        box-sizing: content-box;
+      }
+      #splash .track::before {
+        content: ''; display: block; width: var(--loaded); height: 100%; transition: width 140ms linear;
+        background: linear-gradient(#fff0bd 0 20%, #edb75b 20% 80%, #bd753c 80%);
+      }
+      #splash .track::after {
+        content: ''; position: absolute; inset: 0;
+        background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), #14242b calc(5% - 2px) 5%);
+      }
+      /* Bob's transparent 7-frame march strip, in playback order. */
+      #splash .runner {
+        position: absolute; bottom: calc(100% + 5px); left: var(--loaded); transform: translateX(-50%);
+        width: 16%; aspect-ratio: 1; image-rendering: pixelated; transition: left 140ms linear;
+        background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOAAAAAgBAMAAAD562lmAAAAHlBMVEUAAAAgLDDtt1t2Sju2elDIdjGtZC4+UDpoekOlt191HPLTAAAAAXRSTlMAQObYZgAAAnFJREFUeNrllztyGzEMhokbECsrTru8wY50gXWo9OsZpHej3pXSpopyg+i2GRDkkgRXZuLJpAkKzXzAT/x87EvG/CeBiPgWAyLaN1jpe3K4/Ljdfl7sPTaPX2+32/fXe6z1HbnoixGaZUAxRLHWd+ScuIZIGc1wEb7GjpqVvifPiZjRvDZMHRVrfUdeJGJGc24oHTUrfU/+7w2LRMhoLhpKR8Va35EbAwe/xsG2bHbHlT9NLWt9R84DirAtm13BU8ta35Eb83gp4rVlKPliG1b6ntwYvBaBLcPHgr/ZhpW+J5fHYI6WoWLbsNL35LzJ/kREC9KC4xbD0RMR4Z5wsBus9D353zXkJb3DcEbE9xm62jAcyYYhIu4rQ+fG3zNEy2d013AYtw0H52pDoqU05AltGw4WnBv/0JC70Z6Tz2N8exMtmQF5QszkCsPAgwWi5RTxuThDKY/xKo8snwXosyEGnj0vcjV8SHVyfF2H9d4xlP6rodxWzo3FBNjgwftoOIphHNQa8qas6w0TAO/nynBtnzYk7Vc25NjzzyCGwU1YtpQntHAiGIq9sNzYp0IP0j6Vk2Ecnu+7hSeNwbDkfNHwJJYhGwrbRh8NcxkmPiBhOUO5j0IsqNjUFwnxGaYD4LCNHuL5r2WY8qmm2+LzOcbLFgNi4nN++Gau9YBKDkdfMW/Rl8pAM/j5Q9WB6CWlbKsHorOSK8P65WDUy4INn6qnPa8hpWw7HtTLQTOfiXylw+FoC+TEFEfIix/vfbqHUh5nzG7yc1HnUuwuOKYutkBTakLXufhz0JbyOF60f6oMx9Q9bqn6H5PXYbfy26VePcYv/46gRDxfOuEAAAAASUVORK5CYII=') 0 0 / 700% 100% no-repeat;
+        animation: march .56s steps(7, jump-none) infinite;
+      }
+      @keyframes march { to { background-position-x: 100% } }
+      #splash .readout { display: flex; justify-content: space-between; gap: .5em; margin-top: 1.2em; text-shadow: 0 2px #14242b }
+      #splash .retry { color: #19292d; background: #ffda92; padding: .65em 1.4em; display: inline-block; margin-top: .6em; box-shadow: 0 4px #14242b; text-decoration: none }
+      @media (max-aspect-ratio: 1/1) {
+        #splash .loading { width: 82%; padding-top: 12% }
+        #splash .runner { width: 19% }
+        #splash .sky { top: 0; width: 150%; height: auto }
+        #splash .horizon { right: 0; height: 27% }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .runner { animation: none; transition: none; left: 50% }
+        #splash .track::before { transition: none }
+      }
+    </style>
     <link rel="icon" type="image/png" href="/assets/Visual/ICON.png" />
   </head>
   <body>
-    <main id="field" aria-label="Soldier Bob game">
+    <div id="splash" aria-label="Soldier Bob" role="region">
+      <svg class="sky" aria-hidden="true" viewBox="0 0 320 180" preserveAspectRatio="xMidYMin slice">
+        <path fill="#8a9b97" d="M22 18h1v1h-1zM93 9h1v1h-1zM187 21h1v1h-1zM271 24h1v1h-1zM47 64h1v1h-1zM12 91h1v1h-1zM291 71h1v1h-1zM251 57h1v1h-1zM77 36h1v1h-1zM305 8h1v1h-1zM133 26h1v1h-1zM226 13h1v1h-1z"/>
+        <path fill="#e1cf9e" d="M55 29h1v3h-1zM54 30h3v1h-3zM257 42h1v3h-1zM256 43h3v1h-3zM166 12h1v1h-1zM310 54h1v1h-1zM31 49h1v1h-1zM205 32h1v1h-1z"/>
+      </svg>
+      <svg class="horizon" aria-hidden="true" viewBox="0 0 320 58" preserveAspectRatio="none">
+        <defs>
+          <path id="pine" d="M0 0h1v3h1v2h1v2H2v1h2v2h1v2H3v1h2v2h1v2H1v3H0v-3h-5v-2h1v-2h2v-1h-2v-2h1V8h2V7h-1V5h1V3h1z"/>
+          <g id="grove"><use href="#pine" y="3"/><use href="#pine" x="7" y="6"/><use href="#pine" x="14"/><use href="#pine" x="23" y="5"/><use href="#pine" x="29" y="8"/></g>
+        </defs>
+        <path fill="#edb981" d="M254 11h10v1h3v2h2v2h2v3h1v2h-26v-2h1v-3h2v-2h2v-2h3zM245 22h28v4h-28zM246 28h26v3h-26zM249 33h20v2h-20z"/>
+        <path fill="#bf9680" opacity=".58" d="M0 10h26V8h7V6h12v2h6v2h15v2H0zM51 18h17v-2h10v2h13v1H51zM276 6h13V4h14v2h17v2h-44zM197 21h13v-2h12v2h18v1h-43z"/>
+        <path fill="#726d69" d="M0 23h10v-3h7v-4h8v3h5v3h6v4h8v3h8v-3h6v-3h7v-3h7v-3h7v3h5v4h5v3h6v3h6v4h14v-3h9v-3h12v-2h9v4h8v3h10v3h10v-3h9v-4h10v-4h9v-4h6v3h5v3h5v4h6v3h7v-3h6v-3h9v3h6v3h13v-3h8v-4h6v-4h8v-4h5v-4h7v3h6v3h6v4h13v33H0z"/>
+        <path fill="#485558" d="M0 11h5v4h6v3h4v4h6v4h6v3h7v4h8v3h12v-3h10v-3h9v3h6v3h8v3h12v3h14v-3h10v-3h11v3h12v3h16v3h12v-4h14v-3h11v-4h10v-3h8v-3h8v3h6v3h7v4h12v2h11v-3h9v-3h7v-3h7v-3h11v-3h10v-4h8v-5h7v42H0z"/>
+        <g fill="#2c4044"><use href="#grove" y="23"/><use href="#grove" x="32" y="29"/><use href="#grove" x="61" y="32"/><use href="#grove" x="95" y="36"/><use href="#grove" x="126" y="39"/><use href="#grove" x="166" y="38"/><use href="#grove" x="199" y="33"/><use href="#grove" x="232" y="36"/><use href="#grove" x="263" y="30"/><use href="#grove" x="294" y="23"/>
+          <path d="M0 40h32v4h32v4h32v4h32v3h70v-5h65v-4h32v-6h25v18H0z"/></g>
+        <g fill="#18292e"><use href="#grove" transform="translate(2 21) scale(1.7)"/><use href="#grove" x="49" y="38"/><use href="#grove" x="247" y="39"/><use href="#grove" transform="translate(319 18) scale(-1.7 1.7)"/>
+          <path d="M0 47h29v4h26v4h25v2h153v-2h27v-3h24v-4h36v10H0z"/></g>
+      </svg>
+      <div class="intro">
+        <svg class="insignia" viewBox="0 0 43 9" aria-hidden="true">
+          <g id="wings">
+          <path fill="#a5b75f" d="M0 1h14v2H2V2H0zM4 4h11v2H6V5H4zM8 7h8v1H8zM29 1h14v1h-2v1H29zM28 4h11v1h-2v1h-9zM27 7h8v1h-8z"/>
+          <path fill="#edb75b" d="M21 0h1v1h1v2h4v1h-1v1h-2v2h1v2h-2V8h-1V7h-1v1h-1v1h-2V7h1V5h-2V4h-1V3h4V1h1z"/>
+          </g>
+        </svg>
+        <svg class="title" viewBox="0 0 83 13" aria-hidden="true">
+          <defs>
+            <path id="letter-o" fill-rule="evenodd" d="M1 0h5v1h1v8H6v1H1V9H0V1h1zM2 2v6h3V2z"/>
+            <path id="letter-b" fill-rule="evenodd" d="M0 0h6v1h1v3H6v2h1v3H6v1H0zM2 2v2h3V2zM2 6v2h3V6z"/>
+            <g id="soldier">
+              <path d="M1 0h5v1h1v2H5V2H2v2h4v1h1v4H6v1H1V9H0V7h2v1h3V6H1V5H0V1h1z"/>
+              <use href="#letter-o" x="8"/>
+              <path d="M16 0h2v8h4v2h-6zM23 0h5v1h1v1h1v6h-1v1h-1v1h-5zM25 2v6h2V7h1V3h-1V2z" fill-rule="evenodd"/>
+              <path d="M31 0h4v2h-1v6h1v2h-4V8h1V2h-1zM36 0h6v2h-4v2h3v2h-3v2h4v2h-6z"/>
+              <path d="M43 0h6v1h1v4h-1v1h-1v1h1v1h1v2h-2V9h-1V7h-1V6h-1v4h-2zM45 2v2h3V2z" fill-rule="evenodd"/>
+            </g>
+            <g id="bob"><use href="#letter-b" x="55"/><use href="#letter-o" x="63"/><use href="#letter-b" x="71"/></g>
+          </defs>
+          <g transform="translate(2 1)">
+            <g stroke="#112129" stroke-width="1.5" fill="#112129"><use href="#soldier" y="1"/><use href="#bob" y="1"/></g>
+            <use href="#soldier" fill="#ae8560" y="1"/><use href="#bob" fill="#a95034" y="1"/>
+            <use href="#soldier" fill="#fff0bd"/><use href="#bob" fill="#f3b550"/>
+          </g>
+        </svg>
+        <div class="menu-slot">
+          <div class="loading" id="loading">
+            <div class="track" role="progressbar" aria-label="Loading Soldier Bob" id="load-bar"><span class="runner"></span></div>
+            <div class="readout"><span id="load-label">Starting up</span><span id="load-percent" aria-hidden="true">…</span></div>
+          </div>
+          <div id="load-error" role="alert"><p>Couldn’t load the field.</p><a class="retry" href="">Try again</a></div>
+          <section id="start-screen" aria-label="Main menu" hidden>
+            <button type="button" id="start-button" disabled>
+              <svg viewBox="0 0 9 11" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h2v1h1v1h2v1h1v1h1v1H8v1H7v1H5v1H4v1H2v1H0z"/></svg>
+              Start
+            </button>
+            <button type="button" id="how-button" aria-haspopup="dialog" aria-controls="how-to-play">
+              <svg viewBox="0 0 15 11" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0h6v1h3V0h6v10H9v1H6v-1H0zM2 2v6h3v1h2V3H5V2zM13 2v6h-3v1H8V3h2V2z"/></svg>
+              How to play
+            </button>
+            <fieldset class="graphics">
+              <legend>Graphics</legend>
+              <div class="choices">
+                <label>
+                  <input type="radio" name="graphics" value="classic" id="graphics-classic" />
+                  <img id="preview-classic" alt="" /> Classic
+                </label>
+                <label>
+                  <input type="radio" name="graphics" value="remastered" id="graphics-remastered" checked />
+                  <img id="preview-remastered" alt="" /> Remastered
+                </label>
+              </div>
+            </fieldset>
+            <p id="status-text" role="status"></p>
+          </section>
+          <noscript>Enable JavaScript to play Soldier Bob.</noscript>
+        </div>
+      </div>
+      <dialog id="how-to-play" aria-labelledby="how-title">
+        <header class="plan-header">
+          <svg aria-hidden="true" viewBox="0 0 43 9"><use href="#wings"/></svg>
+          <h2 id="how-title" tabindex="-1" autofocus>How to play</h2>
+          <button id="back-button" type="button">Back</button>
+        </header>
+        <dl class="plan-keys">
+          <div><dt>Move</dt><dd><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd></dd></div>
+          <div><dt>Jump</dt><dd><kbd>Space</kbd> or <kbd>W</kbd> or <kbd>↑</kbd></dd></div>
+          <div><dt>Pause / resume</dt><dd><kbd>Esc</kbd></dd></div>
+          <div><dt>Restart</dt><dd><kbd>R</kbd></dd></div>
+        </dl>
+        <div class="battle-plan">
+          <section>
+            <h3>Stomp troops</h3>
+            <p>Land on a troop to bounce up. A side hit or a fall into the pit makes Bob respawn.</p>
+            <svg viewBox="0 0 360 292" role="img" aria-label="Bob stomps a troop for 50 points.">
+              <defs>
+                <pattern id="soil" patternUnits="userSpaceOnUse" width="10" height="10">
+                  <path stroke="#73b3c9" stroke-opacity=".38" d="M0 10 10 0"/>
+                </pattern>
+                <marker id="arrow" viewBox="0 0 18 18" refX="15" refY="9" markerUnits="userSpaceOnUse" markerWidth="19" markerHeight="19" orient="auto">
+                  <path d="M2 2 16 9 2 16" stroke="#ffd277" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                </marker>
+                <g id="tree-line">
+                  <path d="M0 250v-15l8-12 5 7 11-22 8 15 9-11 13 21 9-9 12 16 7-11 6 6 8-17 8 18 10-11 11 15 7-8 9 10 6-14 8 11 14-26 13 24 6-11 12 14 9-9 6 9 8-21 7 14 5-9 10 14 11-18 7 9 6-13 12 19 9-8 10 9 10-19 9 14 10-25 8 18 9-9 10 17 10-10 5 7 8-10 4 7v25Z" fill="#70c0d0" opacity=".14"/>
+                </g>
+                <g id="contact-flash" fill="#fff6ba">
+                  <path d="m0-16 3 12 13-6-10 10 7 5L2 3l-4 8-1-8-12 3 9-7-10-10 14 7Z"/>
+                </g>
+              </defs>
+              <path class="ridge" d="M0 193 28 171 51 185 90 158 145 198 180 190 210 206 272 157 291 165 313 141 360 180V250H0Z"/>
+              <use href="#tree-line"/>
+              <path class="bank" d="M-1 292v-42h362v42"/>
+              <path class="route" d="M32 239Q37 126 86 99"/>
+              <image data-actor="jump" x="97" y="46" width="64" height="64"/>
+              <path class="route" d="M170 100Q205 122 214 179"/>
+              <path class="route" d="M237 176Q250 92 313 79"/>
+              <image data-actor="troop" x="187" y="198" width="64" height="52" preserveAspectRatio="xMidYMax meet"/>
+              <path class="chalk" d="M250 192C188 166 145 225 191 251C235 276 291 224 254 197Q243 189 227 188"/>
+              <path class="speed" d="M82 61l-13 11m19 4-10 10m91-25 13 10"/>
+              <path class="leader" d="M85 183h51l31 26"/>
+              <text x="85" y="175">+50</text>
+            </svg>
+          </section>
+          <section>
+            <h3>Return rockets</h3>
+            <p>Rockets bounce off your helmet automatically. Catch one off-center to aim it at a plane.</p>
+            <svg viewBox="0 0 360 292" role="img" aria-label="The first bounce of each rocket earns 100 points.">
+              <path class="ridge" d="M0 180 31 204 72 182 103 196 148 169 213 211 263 176 289 188 360 149V250H0Z"/>
+              <use href="#tree-line"/>
+              <path class="bank" d="M-1 292v-42h267q23 0 23 25v17"/>
+              <path class="water" d="M292 274q9-8 18 0t18 0t18 0t18 0m-65 10h14m14 0h24"/>
+              <image data-actor="plane" x="82" y="3" width="203" height="112"/>
+              <path class="speed" d="M278 40h32m-19 14h37m-55 13h37"/>
+              <path class="flight" d="m100 80 61 91"/>
+              <image data-actor="rocket" x="91" y="112" width="80" height="32" transform="rotate(-124 131 128)"/>
+              <path class="route" d="M194 174Q238 141 240 92"/>
+              <path class="chalk" d="M263 39C233 22 200 44 209 71S269 86 270 58Q270 44 247 37"/>
+              <image data-actor="bob" x="142" y="186" width="64" height="64"/>
+              <use href="#contact-flash" x="177" y="188"/>
+              <path class="speed" d="m151 186-15-5m59 9 19-4m-9 14 9 3"/>
+              <path class="leader" d="M36 159h66l29 23"/>
+              <text x="36" y="151">+100</text>
+            </svg>
+          </section>
+          <section>
+            <h3>Fire artillery</h3>
+            <p>Jump directly under a turret and hit its base with your helmet. It fires straight up.</p>
+            <svg viewBox="0 0 360 292" role="img" aria-label="Firing a turret earns 10 points.">
+              <path class="ridge" d="M0 149 42 184 69 162 122 195 159 174 223 206 269 170 297 182 339 144 360 161V250H0Z"/>
+              <use href="#tree-line"/>
+              <path class="bank" d="M56 292v-17q0-25 23-25h282v42"/>
+              <path class="water" d="M-14 274q9-8 18 0t18 0t18 0t18 0M3 284h13m7 0h24"/>
+              <path class="route" d="M184 83V15"/>
+              <path class="speed" d="M170 40v26m28-16v22m-33 10-8-12m46 12 8-12"/>
+              <image data-actor="turret" x="136" y="92" width="96" height="66"/>
+              <image data-actor="jump" x="152" y="150" width="64" height="64"/>
+              <path class="chalk" d="M211 138C176 125 132 145 151 166C170 187 232 163 211 142Q207 137 193 136"/>
+              <use href="#contact-flash" x="184" y="153"/>
+              <path class="leader" d="M60 112h49l33 32"/>
+              <text x="60" y="104">+10</text>
+              <path class="route" d="M250 236V168"/>
+              <path class="speed" d="M160 214v14m14-8v23m17-26v14m13-17v24"/>
+            </svg>
+          </section>
+        </div>
+      </dialog>
+    </div>
+    <main id="field" inert aria-label="Soldier Bob game">
       <div id="game" role="application" aria-label="Game field. Move with A and D or arrow keys. Jump with Space. Escape pauses."></div>
       <div id="hud" aria-label="Game information">
         <div class="brand">SOLDIER BOB <span>REMASTER / PRACTICE FIELD</span></div>
         <div class="scoreboard"><span>FIELD SCORE</span><strong id="score">000000</strong></div>
         <div class="actions"><button id="sound-button" type="button" aria-pressed="false">Sound on</button><button id="pause-button" type="button">Pause</button></div>
-      </div>
-      <div id="start-screen" class="screen">
-        <section class="panel" aria-labelledby="start-title">
-          <span class="eyebrow">ONE SOLDIER. A VERY GOOD HELMET.</span>
-          <h1 id="start-title">SOLDIER<br />BOB</h1>
-          <p>Run. Jump. Send them back.</p>
-          <div class="instructions"><span><kbd>A</kbd><kbd>D</kbd> Move</span><span><kbd>Space</kbd> Jump</span></div>
-          <button id="start-button" class="primary" disabled>Loading the field…</button>
-          <p id="status-text" class="note">Bounce rockets with your helmet. Respawn and try again.</p>
-        </section>
       </div>
       <div id="pause-screen" class="screen" hidden>
         <section class="panel compact" aria-labelledby="pause-title">
@@ -38,6 +254,12 @@
       <nav class="review-controls" aria-label="Artwork and effects"><button id="art-button" type="button" aria-pressed="false">Art: Remaster</button><button id="effects-button" type="button" aria-pressed="false">Effects: Full</button><a href="./art-review.html" target="_blank" rel="noopener">Art reference ↗</a></nav>
       <footer><span><kbd>A</kbd><kbd>D</kbd> / arrows <b>MOVE</b></span><span><kbd>Space</kbd> / W <b>JUMP</b></span><span><kbd>Esc</kbd> pause</span><span><kbd>R</kbd> restart</span><span class="returns"><b id="returns">0</b> rockets returned</span></footer>
     </main>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module">
+      // Load the game's CSS with Phaser so neither blocks the splash's first paint.
+      import('/src/main.ts').catch(error => {
+        document.getElementById('splash')?.classList.add('failed');
+        console.error(error);
+      });
+    </script>
   </body>
 </html>

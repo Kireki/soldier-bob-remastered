@@ -21,7 +21,7 @@ Review movement and stopping, the jump across the gap, stomping from above, and 
 - Fixed-step movement, convex terrain separation, ground-normal checks, keyboard jump buffering, and a short edge allowance.
 - Initial and dropped ground enemies, passing aircraft, per-aircraft rocket and enemy schedules, and launch-time rocket aiming.
 - Swept rocket-nose contact, an upper helmet dome proxy, explicit helmet/body resolution, downward stomps, and once-only scoring/destruction.
-- Artillery activation once per contact episode, actual-hit aircraft targeting, three-hit plane health, and direct rocket-blast plane destruction.
+- Artillery activation once per upward helmet strike, actual-hit aircraft targeting, three-hit plane health, and direct rocket-blast plane destruction.
 - Original running/idle/jump, enemy, aircraft, missile, turret, squash, and explosion sprite animation, plus basic hit/return feedback and original audio.
 - Start, pause/resume, sound toggle, restart, focus-loss/hidden-tab pausing, safe respawn, temporary protection, and bounded entity/effect cleanup.
 
@@ -48,7 +48,7 @@ Bob's movement uses the [saved scene and input settings](BASELINE_SPEC.md#input-
 | Practice hit | Hide for 0.4 s, reset to the original safe starting point with zero velocity, protect for 2 s. |
 | Spawns | Aircraft arrive after 2 s and every 5 s thereafter. Each fires its first rocket after 2 s and repeats every 3 s. |
 | Troop drops | Starting at age 1 s, each aircraft looks for a clear drop over each bank. Troops drift with the flight direction. The projected fall must clear the turret and land on flat ground. Each bank holds up to four troops, including those in the air. |
-| Artillery | Bump a site once per new contact episode; upward shot speed 25 units/s; each shot damages the struck plane once. |
+| Artillery | Jump into the underside with the crown of the helmet beneath the mount. Each strike fires one shot upward at 25 units/s. The shot damages the struck plane once. Side contacts, landings and corner grazes give no shot or points. |
 
 The movement model assumes each 50 Hz Unity tick retains 96% of velocity after forces. Fractional steps reproduce that decay at 120 Hz, with keyboard input sampled each step. A standing jump rises 4.65 units, peaks after 0.475 s and lands after 1.18 s on level ground. After a half-second run from rest, Bob reaches 11.71 units/s. On a long flat surface he coasts another 8.16 units in the first second after release. Contact friction, sleeping and slider joints are not simulated. Artillery sites use fixed collision surfaces.
 

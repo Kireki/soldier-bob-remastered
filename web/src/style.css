@@ -11,12 +11,12 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visibl
 .actions{display:flex;gap:8px;pointer-events:auto}.actions button{background:#1b2829eb;border:1px solid #293c39;color:#fff4d2;padding:9px 12px;font-size:14px;min-height:38px}.actions button:hover{background:#34433c}
 .screen{position:absolute;inset:0;display:grid;place-items:center;background:#101c2980;z-index:5}
 .panel{width:min(440px,88%);background:#172326f5;border:2px solid #0a1116;box-shadow:0 8px #0a111688;padding:34px;text-align:center}
-.eyebrow{color:#d7c498;font-size:12px;letter-spacing:2px;line-height:1.6}h1,h2{font-family:BobPixel,monospace;font-weight:normal;color:#ffdea2;text-shadow:3px 4px #0d1418;line-height:1.15}h1{font-size:clamp(34px,4.2vw,58px);margin:22px 0 16px}h2{font-size:26px;margin:22px 0}
-.panel p{line-height:1.6;color:#e4e6d9;margin:12px 0 20px}.instructions{display:flex;justify-content:center;gap:22px;margin:22px 0;font-size:14px}.instructions span{display:flex;align-items:center;gap:6px}kbd{font:12px Arial,sans-serif;padding:3px 6px;border:1px solid #788477;background:#273634;color:#fff6d8;white-space:nowrap;box-shadow:0 2px #0f1919}
-.primary{display:block;width:100%;margin:22px 0 0;padding:14px 18px;font-family:BobPixel,monospace;font-size:16px;background:#ffe0a2;color:#1b2829;border:2px solid #0e171c;box-shadow:0 4px #0c1519}.primary:hover{background:#fff0c1}.panel .note{font-size:12px;color:#a9b5a8;margin:18px 0 0}.secondary{display:block;width:100%;margin-top:16px;background:transparent;color:#e9dfc8;border:1px solid #68786b;padding:12px;font-size:14px}.compact{max-width:380px}
+.eyebrow{color:#d7c498;font-size:12px;letter-spacing:2px;line-height:1.6}h2{font-family:BobPixel,monospace;font-weight:normal;color:#ffdea2;text-shadow:3px 4px #0d1418;line-height:1.15}h2{font-size:26px;margin:22px 0}
+.panel p{line-height:1.6;color:#e4e6d9;margin:12px 0 20px}kbd{font:12px Arial,sans-serif;padding:3px 6px;border:1px solid #788477;background:#273634;color:#fff6d8;white-space:nowrap;box-shadow:0 2px #0f1919}
+.primary{display:block;width:100%;margin:22px 0 0;padding:14px 18px;font-family:BobPixel,monospace;font-size:16px;background:#ffe0a2;color:#1b2829;border:2px solid #0e171c;box-shadow:0 4px #0c1519}.primary:hover{background:#fff0c1}.secondary{display:block;width:100%;margin-top:16px;background:transparent;color:#e9dfc8;border:1px solid #68786b;padding:12px;font-size:14px}.compact{max-width:380px}
 footer{position:absolute;bottom:0;inset-inline:0;min-height:45px;padding:12px 22px;display:flex;align-items:center;gap:22px;background:#121d21ee;color:#d4d7c5;font-size:14px;z-index:2}footer>span{display:flex;align-items:center;gap:5px}footer b{font-size:12px;letter-spacing:1px;font-weight:normal}.returns{margin-left:auto;color:#f3d9a8}.returns b{font:18px BobPixel,monospace;letter-spacing:0}
 #field-message{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);padding:10px 18px;background:#182428ed;border:1px solid #ffe0a255;text-align:center;color:#fff1cf;font-size:16px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:3;white-space:nowrap}#field-message.visible{opacity:1}
-@media(max-width:850px){#hud{inset:10px 12px auto}.brand{font-size:14px}.brand span{font-size:12px;letter-spacing:1px}.scoreboard{min-width:140px;padding:7px 12px}.scoreboard strong{font-size:19px}.actions button{font-size:12px;padding:8px}.panel{padding:22px;max-width:380px}h1{font-size:32px;margin:16px 0}.panel p{margin:8px 0 12px}.instructions{margin:12px 0}.primary{margin-top:14px}.panel .note{margin-top:12px}footer{gap:12px;padding:10px 12px;font-size:14px}.returns{display:none}}
+@media(max-width:850px){#hud{inset:10px 12px auto}.brand{font-size:14px}.brand span{font-size:12px;letter-spacing:1px}.scoreboard{min-width:140px;padding:7px 12px}.scoreboard strong{font-size:19px}.actions button{font-size:12px;padding:8px}.panel{padding:22px;max-width:380px}.panel p{margin:8px 0 12px}.primary{margin-top:14px}footer{gap:12px;padding:10px 12px;font-size:14px}.returns{display:none}}
 
 /* Stage 3 field-equipment treatment. Keep score and controls on quiet opaque plates. */
 :root{background:#182326;color:#f8eaca}
@@ -31,9 +31,148 @@ footer{position:absolute;bottom:0;inset-inline:0;min-height:45px;padding:12px 22
 .panel{background:#253536f7;border:2px solid #172629;border-top:4px solid #a5b75f;box-shadow:0 8px #17262980,0 0 0 6px #fff0bd12}
 .eyebrow{color:#c3cb9d;font-size:10px;letter-spacing:2px}
 .primary{background:#e5b16a;box-shadow:0 4px #0e2225;border-color:#1d2e31;color:#263332}.primary:hover{background:#fff0bd}
-.panel .note{color:#c5c6b0}
+
 footer{background:#253536f5;border-top:2px solid #687a43;min-height:44px;font-size:12px}
 kbd{background:#3e503a;border-color:#82916b;font-size:11px}
 #field-message{background:#253536;border-color:#82916b;border-left:3px solid #edb75b;font-size:13px}
 @media(max-width:850px){.review-controls{left:12px;top:68px;gap:4px}.review-controls button,.review-controls a{font-size:10px;padding:6px}.brand{font-size:12px}.brand span{font-size:9px;letter-spacing:1px}.scoreboard{min-width:125px}.actions button{font-size:11px;padding:7px}}
 @media(prefers-reduced-motion:reduce){#field-message{transition:none}}
+
+/* The menu occupies the loader's space. Only the loader needs first-paint styles. */
+#start-screen {
+  width: min(86vw, clamp(328px, 51svh, 420px)); display: grid; gap: clamp(12px, 2svh, 18px);
+  margin-top: 2svh; letter-spacing: normal;
+}
+#start-screen button {
+  display: flex; align-items: center; justify-content: center; gap: .75em; text-transform: uppercase;
+  height: clamp(46px, 7.5svh, 64px); border: 3px solid #14242b;
+  box-shadow: inset 0 3px var(--rim), inset 0 -4px var(--shade), 0 4px #14242b;
+}
+#start-screen button:hover { filter: brightness(1.13) }
+#start-screen button:active { transform: translateY(3px); box-shadow: inset 0 3px var(--shade), 0 1px #14242b }
+#start-screen button svg { height: 1em }
+#start-button {
+  font: clamp(19px, 3svh, 25px)/1 BobPixel, monospace;
+  color: #202c30; background: #f3bb5f; --rim: #ffe6a3; --shade: #c17a3c;
+}
+#how-button {
+  font: clamp(14px, 2.2svh, 18px)/1 BobPixel, monospace;
+  color: #fff0bd; background: #2b4245; --rim: #627976; --shade: #1c3035;
+}
+#how-button svg { color: #bacd78 }
+.graphics { min-width: 0; border: 0; border-top: 2px solid #aeb8a48c; padding: 10px 0 0; margin: 1.5svh 0 0 }
+.graphics legend { padding: 0 14px; letter-spacing: .18em; font-size: clamp(13px, 2svh, 16px); text-shadow: 0 2px #14242b }
+.choices {
+  display: grid; grid-template-columns: 1fr 1.18fr; gap: 3px; padding: 3px;
+  background: #15252b; box-shadow: 0 3px #14242b;
+}
+.choices label {
+  display: flex; align-items: center; justify-content: center; gap: .5em; position: relative; cursor: pointer;
+  height: clamp(45px, 7svh, 59px); background: #293c40; color: #d7ddcb;
+  font-size: clamp(13px, 2.1svh, 17px); letter-spacing: .04em;
+}
+.choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.choices img { width: clamp(32px, 5.6svh, 48px); image-rendering: pixelated; aspect-ratio: 1 }
+.choices label:hover { background: #3a5152 }
+.choices label:has(:checked) { background: #485b35; color: #fff5cd; box-shadow: inset 0 0 0 2px #b7ce71 }
+.choices label:has(:checked)::after {
+  content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 5px;
+  border: solid #d6eb91; border-width: 0 0 3px 3px; transform: rotate(-45deg); pointer-events: none;
+}
+.choices label:has(:focus-visible) { outline: 3px solid #fff2a1; outline-offset: 3px; z-index: 1 }
+#status-text { margin: 0; color: #fff0bd; text-shadow: 0 2px #14242b; text-transform: none }
+#status-text:empty { display: none }
+@media (max-height: 480px) {
+  #start-screen { gap: 10px; margin-top: 0 }
+  #start-screen button { height: 40px }
+  .graphics { padding-top: 5px; margin-top: 3px }
+  .choices label { height: 36px }
+}
+@media (max-width: 400px) {
+  .choices label { font-size: 13px; gap: .3em }
+  .choices img { width: 32px }
+}
+
+/* The three sketches share a horizon on desktop and stack on small displays. */
+#how-to-play {
+  width: min(1120px, 94vw, max(940px, 167svh)); max-width: none; max-height: 94svh;
+  margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain; container-type: inline-size;
+  background: #103653; color: #e7f6f7; border: 2px solid #82b6c8;
+  box-shadow: 0 0 0 5px #0e2230, 0 12px 0 #0c202a;
+  font: 16px/1.45 Arial, sans-serif; text-transform: none; letter-spacing: normal;
+}
+#how-to-play::backdrop { background: #06121cd9 }
+.plan-header {
+  display: flex; align-items: center; gap: 20px; padding: 16px 3%; background: #102a3d;
+  border-bottom: 1px solid #6695a9; position: sticky; top: 0; z-index: 1;
+}
+.plan-header svg { width: 90px }
+#how-title {
+  margin: 0; font-size: clamp(18px, 2.5cqw, 28px); text-transform: uppercase; color: #fff0bd; outline: none;
+}
+#back-button {
+  margin-left: auto; padding: 12px 24px; color: #162a32; background: #edb75b; border: 0;
+  box-shadow: 0 4px #081e2f, inset 0 3px #ffe4a0, inset 0 -3px #bd743d;
+  font: 14px/1.2 BobPixel, monospace; text-transform: uppercase;
+}
+#back-button:hover, #back-button:focus-visible { background: #fff0bd }
+#back-button:active { transform: translateY(2px) }
+.plan-keys {
+  display: flex; justify-content: space-between; gap: 10px; padding: 17px 3%; margin: 0;
+  color: #cdebf3; font-size: clamp(14px, 1.5cqw, 17px); background: #173c53; border-bottom: 1px solid #6897ac;
+}
+.plan-keys div, .plan-keys dd { display: flex; align-items: center; gap: 10px }
+.plan-keys dt { font-weight: bold }
+.plan-keys dd { margin: 0; gap: 5px; font-size: 13px }
+.plan-keys kbd {
+  min-width: 27px; padding: 4px 6px; text-align: center; color: #102c42;
+  font: bold 14px/18px Arial, sans-serif; background: #d3ebec; border: none; box-shadow: 0 3px #7aa4b6;
+}
+.battle-plan {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); counter-reset: tactic;
+  background-color: #143f61;
+  background-image: linear-gradient(#84cced15 1px, transparent 1px), linear-gradient(90deg, #84cced15 1px, transparent 1px),
+    linear-gradient(#84cced16 1px, transparent 1px), linear-gradient(90deg, #84cced16 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 65%, #1a5277, #123654);
+  background-size: 22px 22px, 22px 22px, 110px 110px, 110px 110px, 100% 100%;
+}
+.battle-plan section { display: flex; flex-direction: column; padding-top: 2.8cqw; counter-increment: tactic }
+.battle-plan h3 {
+  display: flex; align-items: center; gap: 12px; margin: 0 8%; color: #ffda84;
+  font: 1.55cqw/1.4 BobPixel, monospace; text-transform: uppercase;
+}
+.battle-plan h3::before {
+  content: "0" counter(tactic); font: bold 1.55cqw/1.35 'Courier New', monospace;
+  color: #b7e7fa; border: 1px solid #8cc4dc; padding: 0 5px;
+}
+.battle-plan p { margin: 12px 8% 8px; font-size: clamp(15px, 1.55cqw, 18px); text-wrap: pretty }
+#splash .battle-plan svg { width: 100%; margin-top: auto; shape-rendering: geometricPrecision }
+.battle-plan image { image-rendering: pixelated; filter: drop-shadow(0 2px 0 #0a2335) }
+.battle-plan text { fill: #fff0bd; font: 16px BobPixel, monospace; text-shadow: 0 2px #102a3d }
+.leader { stroke: #ffd99c; stroke-width: 1.5; fill: none }
+.ridge { fill: #175277; stroke: #77bada; stroke-width: 1; opacity: .46 }
+.bank { stroke: #abdded; stroke-width: 2.5; fill: url(#soil) }
+.water, .speed, .chalk, .route, .flight { stroke-linecap: round; fill: none; stroke-width: 2.5 }
+.water, .speed, .flight { stroke: #a4ddee }
+.flight { stroke-dasharray: 4 7 }
+.chalk { stroke: #ff967b; stroke-width: 3 }
+.route { stroke: #ffd277; stroke-dasharray: 8 8; stroke-width: 3.5; marker-end: url(#arrow) }
+@container (max-width: 840px) {
+  .plan-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 6% }
+  .plan-keys div { justify-content: space-between }
+  .battle-plan { grid-template-columns: 1fr }
+  .battle-plan section { display: grid; grid-template-columns: 46% 54%; align-items: end; padding: 0; border-top: 1px solid #699ab2 }
+  .battle-plan h3 { font-size: 2.1cqw }
+  .battle-plan h3::before { font-size: 16px }
+  .battle-plan p { align-self: start }
+  .battle-plan svg { grid-area: 1 / 2 / 3 }
+}
+@container (max-width: 560px) {
+  .plan-header { padding: 12px 5%; gap: 0 }
+  #splash .plan-header svg { display: none }
+  #back-button { padding: 11px 15px; font-size: 12px }
+  .plan-keys { grid-template-columns: 1fr; padding: 14px 6%; gap: 10px }
+  .battle-plan section { display: flex; align-items: stretch; padding-top: 24px }
+  .battle-plan h3 { font-size: 16px }
+  .battle-plan svg { max-width: 360px; align-self: center }
+}

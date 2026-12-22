@@ -293,10 +293,41 @@ test('reflection preserves speed and responds to the contact normal', () => {
 });
 
 
-test('bumping an original artillery assembly fires once per contact', () => {
-  const s = settled(); s.player.x = -0.91;
-  advance(s, 0.55, 0, true); assert.equal(s.score, 10); assert.equal(s.hits, 0);
-  advance(s, 0.8); assert.equal(s.score, 10);
+test('each turret fires once per jump into its underside', () => {
+  for (const turret of config.turrets) {
+    const s = settled(); s.player.x = turret.x;
+    for (let jump = 1; jump <= 2; jump++) {
+      advance(s, 0.55, 0, true);
+      assert.equal(s.artillery.length, 1);
+      assert.equal(s.artillery[0].x, turret.x);
+      advance(s, 0.8);
+      assert.equal(s.score, jump * 10);
+      assert.equal(s.hits, 0);
+    }
+  }
+});
+test('landing on a turret, hitting its sides or clipping a corner cannot fire it', () => {
+  for (const turret of config.turrets) {
+    const landing = fresh();
+    Object.assign(landing.player, { x: turret.x, y: 0.2, vy: -10 });
+    advance(landing, 0.1);
+    assert.ok(landing.player.grounded);
+    assert.equal(landing.score, 0);
+    assert.equal(landing.artillery.length, 0);
+    for (const side of [-1, 1]) {
+      const flank = fresh(), corner = fresh();
+      Object.assign(flank.player, { x: turret.x + side * 1.5, y: -1.3, vx: -side * 8, vy: 2 });
+      advance(flank, 0.05);
+      assert.equal(flank.player.vx, 0, 'side still blocks movement');
+      Object.assign(corner.player, { x: turret.x + side * 1.2, y: -2.67, vy: 10 });
+      advance(corner, STEP);
+      assert.equal(corner.player.vy, 0, 'the edge of the collider touched the underside');
+      for (const s of [flank, corner]) {
+        assert.equal(s.score, 0);
+        assert.equal(s.artillery.length, 0);
+      }
+    }
+  }
 });
 test('a two-minute practice run keeps entities bounded and state finite', () => {
   const s = fresh(); s.spawning = true;

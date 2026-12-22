@@ -49,6 +49,7 @@ export const CYCLES = {
   enemyMove: { fps: 7.5, order: [5, 4, 3, 2, 1, 0] },
   plane: { fps: 10, order: [0, 1, 2, 3, 4, 5, 6, 7] },
   rocket: { fps: 12.5, order: [0, 1, 2, 3] },
+  turret: { fps: 8, order: [0, 1, 2, 3] },
 } as const;
 
 export function cycleFrame(name: keyof typeof CYCLES, age: number) {
@@ -320,6 +321,68 @@ export function rocket(frame = 0) {
   return d.canvas;
 }
 
+export function turretFrame(age: number, sinceShot = Infinity) {
+  if (sinceShot >= 0 && sinceShot < 0.16) return sinceShot < 0.08 ? 4 : 5;
+  return cycleFrame('turret', age);
+}
+
+export function turret(frame = 0) {
+  const d = painter(48, 33), { rect: r } = d;
+  const recoil = frame === 4 ? 4 : frame === 5 ? 2 : 0;
+  // The barrel telescopes into the fixed breech. Keep the muzzle centered.
+  r(18, recoil + 2, 12, 9 - recoil, P.ink);
+  r(19, recoil + 3, 10, 7 - recoil, P.dark);
+  r(21, recoil + 4, 6, 6 - recoil, P.steel);
+  r(21, recoil + 4, 2, 6 - recoil, P.edge);
+  r(16, recoil + 1, 16, 4, P.ink); r(17, recoil, 14, 4, P.ink);
+  r(17, recoil + 1, 14, 3, P.steel); r(18, recoil + 1, 12, 1, P.edge);
+  r(20, recoil + 1, 8, 1, recoil ? P.cream : P.ink);
+  r(18, recoil + 2, 3, 2, P.edge); r(28, recoil + 2, 3, 2, P.dark);
+
+  // Twin lift jets have offset pulses and briefly flare to brace the shot.
+  for (const [side, x] of [4, 36].entries()) {
+    const phase = (frame + side * 2) % 4;
+    const length = recoil ? 8 : [8, 6, 5, 7][phase];
+    const tip = x + (side ? 4 : 3);
+    r(x + 1, 24, 6, 3, P.red); r(x + 2, 26, 4, length - 3, P.redLight);
+    r(x + 3, 23 + length, 2, 1, P.orange); r(tip, 24 + length, 1, 1, P.orange);
+    r(x + 2, 24, 4, length - 3, P.gold); r(x + 3, 24, 2, length - 1, P.gold);
+    r(x + 3, 24, 2, length - 3, P.cream);
+    if (phase === 1 || phase === 2) r(tip + (side ? 2 : -2), 26 + length, 1, 1, P.redLight);
+    r(x + 1, 13, 6, 12, P.ink); r(x, 15, 8, 8, P.ink);
+    r(x + 1, 15, 6, 7, P.steel); r(x + 2, 14, 4, 1, P.edge);
+    r(x + 1, 16, 1, 5, P.edge); r(x + 5, 15, 2, 7, P.dark);
+    r(x + 2, 17, 4, 1, P.ink); r(x + 2, 19, 4, 1, P.ink);
+    r(x + 2, 23, 4, 1, P.orange);
+  }
+
+  // Bevelled olive housing, with a bright pressure plate on its underside.
+  r(13, 9, 22, 21, P.ink); r(14, 8, 20, 1, P.ink);
+  r(11, 10, 26, 18, P.ink); r(10, 11, 28, 15, P.ink);
+  r(14, 9, 20, 20, P.oliveDark); r(12, 11, 24, 16, P.oliveDark);
+  r(11, 12, 26, 13, P.oliveDark); r(13, 10, 22, 16, P.olive);
+  r(12, 12, 23, 12, P.olive); r(14, 10, 20, 1, P.oliveLight);
+  r(13, 11, 3, 1, P.oliveLight); r(12, 12, 1, 9, P.oliveLight);
+  for (const x of [13, 34]) for (const y of [13, 23]) {
+    r(x, y, 1, 2, P.ink); r(x, y, 1, 1, P.edge);
+  }
+  r(16, 11, 16, 15, P.ink); r(17, 12, 14, 13, P.dark);
+  // A slanted three-round ammunition badge echoes the original turret.
+  for (const i of [0, 3, 6]) {
+    const x = 18 + i, y = 12 + i;
+    r(x + 4, y, 3, 3, P.red); r(x + 4, y, 2, 2, P.redLight);
+    r(x + 3, y + 1, 2, 1, P.redLight);
+    for (let j = 0; j < 3; j++) {
+      r(x + 2 - j, y + 2 + j, 3, 1, P.cream);
+      r(x + 4 - j, y + 2 + j, 1, 1, P.edge);
+    }
+    r(x, y + 5, 2, 1, P.gold); r(x + 1, y + 6, 1, 1, P.orange);
+  }
+  r(16, 27, 16, 4, P.ink); r(17, 28, 14, 2, P.red);
+  r(18, 28, 12, 1, recoil ? P.cream : P.gold);
+  return d.canvas;
+}
+
 export const EXPLOSION_FRAMES = 10;
 
 export function explosion(frame = 0) {
@@ -403,6 +466,7 @@ export function actorSheets(): ArtSheet[] {
     { source: 'Visual/enemies/gumbo/enemy.png', frames: CYCLES.enemyMove.order.map((_, i) => gumbo(i)) },
     { source: 'Visual/enemies/plane/plane.png', frames: CYCLES.plane.order.map((_, i) => plane(i)) },
     { source: 'Visual/environment/rocket.png', frames: CYCLES.rocket.order.map((_, i) => rocket(i)) },
+    { source: 'Visual/environment/turret.png', frames: [0, 1, 2, 3, 4, 5].map(turret) },
     { source: 'Visual/environment/explosion.png', frames: Array.from({ length: EXPLOSION_FRAMES }, (_, i) => explosion(i)) },
     { source: 'Visual/enemies/gumbo/enemySquash 1.png', frames: [0, 1].map(i => {
       const d = painter(32, 20);
@@ -491,4 +555,4 @@ export function terrain(polygons: { name: string; points: { x: number; y: number
   d.c.restore(); return d.canvas;
 }
 
-export const ART_LABELS = ['Bob', 'Gumbo', 'Skull aircraft', 'Rocket'];
+export const ART_LABELS = ['Bob', 'Gumbo', 'Skull aircraft', 'Rocket', 'Artillery turret'];
