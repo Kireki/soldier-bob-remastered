@@ -1,6 +1,7 @@
 import { TROOP, clearsTurrets, patrolLimits, troopTurretContact, turnAtPit } from './troop-terrain.ts';
 
 export type Vec = { x: number; y: number };
+export type Difficulty = 'classic' | 'modern';
 export type Polygon = { id: number; name: string; kind: string; points: Vec[] };
 export type WorldConfig = {
   terrain: Polygon[]; playerStart: Vec; enemyStart: Vec; leftSpawn: Vec; rightSpawn: Vec;
@@ -19,6 +20,8 @@ export type GameEvent = ContactEvent | (Vec & { type: 'plane-destroyed'; id: num
 export type Box = Vec & { halfX: number; halfY: number };
 export type Contact = { depth: number; normal: Vec };
 export const STEP = 1 / 120;
+export const MAX_GRIT = 3;
+export const GRIT_RECOVERY_SECONDS = 10;
 const PLANE_SPEED = 5;
 // The original forces act for one Unity tick, independent of STEP.
 const UNITY = {
@@ -39,6 +42,18 @@ export const TUNING = {
   rocketLaunchScale: UNITY.rocketSpeedFactor * 5 * UNITY.step / UNITY.rocketMass,
   rocketRadius: 0.18, rocketTipOffset: 2, explosionRadius: 2,
 } as const;
+export const ROCKET_HITBOX = {
+  classic: { offset: TUNING.rocketTipOffset, radius: TUNING.rocketRadius },
+  // Both sheets display at 4.16 units wide. A circle centered at pixel 13
+  // of 80 stays inside the red nose even on the thinner original artwork.
+  modern: { offset: (40 - 13) * 4.16 / 80, radius: 0.1 },
+} as const;
+function seededRandom(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
 const EPS = 1e-8;
 export const dot = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y;
 const subtract = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, y: a.y - b.y });
@@ -140,7 +155,13 @@ export class FixedClock {
 
 export class Simulation {
   config: WorldConfig;
+  difficulty: Difficulty;
   time = 0; score = 0; returns = 0; stomps = 0; hits = 0; destroyedPlanes = 0;
+  grit = MAX_GRIT;
+  gritReadyAt = 0;
+  oneUp: (Vec & { age: number }) | null = null;
+  oneUpReadyAt = 0;
+  get gameOver() { return this.grit === 0; }
   spawning = true;
   player: Body & { grounded: boolean; facing: number; protectedUntil: number; respawnAt: number };
   enemies: Enemy[] = []; planes: Plane[] = []; rockets: Rocket[] = []; artillery: Artillery[] = [];
@@ -150,27 +171,53 @@ export class Simulation {
   private lastGround = -Infinity;
   private bufferedJump = -Infinity;
   private horizontalAxis = 0;
-  private randomState: number;
+  private random: () => number;
+  private pickupRandom: () => number;
   private seed: number;
   private readonly banks: ReturnType<typeof patrolLimits>;
-  constructor(config: WorldConfig, seed = 1937) {
+  constructor(config: WorldConfig, seed = 1937, difficulty: Difficulty = 'modern') {
     this.banks = patrolLimits(config.terrain);
-    this.config = config; this.seed = seed; this.randomState = seed;
+    this.config = config; this.seed = seed; this.difficulty = difficulty;
+    this.random = seededRandom(seed); this.pickupRandom = seededRandom(~seed);
     this.player = { ...config.playerStart, vx: 0, vy: 0, grounded: false, facing: 1, protectedUntil: 0, respawnAt: 0 };
     this.addEnemy(config.enemyStart.x, config.enemyStart.y);
   }
-  reset() {
+  reset(difficulty = this.difficulty, pickupSeed = this.seed) {
+    this.difficulty = difficulty;
     this.time = this.score = this.returns = this.stomps = this.hits = this.destroyedPlanes = 0;
+    this.grit = MAX_GRIT; this.gritReadyAt = 0;
+    this.oneUp = null; this.oneUpReadyAt = 0;
     this.nextId = 1; this.nextPlane = 2; this.lastGround = this.bufferedJump = -Infinity;
     this.horizontalAxis = 0;
-    this.randomState = this.seed; this.spawning = true;
+    this.random = seededRandom(this.seed); this.pickupRandom = seededRandom(~pickupSeed);
+    this.spawning = true;
     Object.assign(this.player, this.config.playerStart, { vx: 0, vy: 0, grounded: false, facing: 1, protectedUntil: 0, respawnAt: 0 });
     this.enemies = []; this.planes = []; this.rockets = []; this.artillery = []; this.events = [];
     this.addEnemy(this.config.enemyStart.x, this.config.enemyStart.y);
   }
-  private random() {
-    this.randomState = (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
-    return this.randomState / 4294967296;
+  private scheduleOneUp() {
+    if (this.oneUp || this.grit === MAX_GRIT) return;
+    const delay = this.grit === 1 ? 3 + this.pickupRandom() * 3 : 8 + this.pickupRandom() * 6;
+    // Losing another life can only bring an outstanding pickup closer.
+    this.oneUpReadyAt = Math.min(this.oneUpReadyAt || Infinity, this.time + delay);
+  }
+  private updateOneUp(dt: number) {
+    if (this.oneUp) {
+      this.oneUp.age += dt;
+      if (!this.player.respawnAt && nearBox(this.oneUp, this.playerBox(), 0.75)) {
+        this.oneUp = null; this.grit++;
+        this.scheduleOneUp();
+      }
+    } else if (this.oneUpReadyAt && this.time + EPS >= this.oneUpReadyAt && !this.player.respawnAt && this.banks.length === 2) {
+      const [left, right] = this.banks;
+      const bank = this.player.x < (left.maxX + right.minX) / 2 ? right : left;
+      const x = bank.minX + 1 + this.pickupRandom() * (bank.maxX - bank.minX - 2);
+      const y = bank.y + 0.9;
+      // Retry next tick if a patrolling troop would obscure the pickup.
+      if (this.enemies.some(e => e.alive && nearBox({ x, y }, this.enemyBox(e), 1))) return;
+      this.oneUp = { x, y, age: 0 };
+      this.oneUpReadyAt = 0;
+    }
   }
   private actor(x: number, y: number, facing = -1): Actor {
     return { id: this.nextId++, x, y, vx: 0, vy: 0, facing, age: 0, alive: true };
@@ -196,20 +243,28 @@ export class Simulation {
   private emit(type: ContactEvent['type'], position: Vec) { this.events.push({ type, x: position.x, y: position.y }); }
   drainEvents(): GameEvent[] { const events = this.events; this.events = []; return events; }
   destroyPlane(plane: Plane): boolean {
-    if (!plane.alive) return false;
+    if (this.gameOver || !plane.alive) return false;
     plane.alive = false; this.score += 800; this.destroyedPlanes++;
     this.events.push({ type: 'plane-destroyed', id: plane.id, x: plane.x, y: plane.y, facing: plane.facing });
     return true;
   }
   hitPlayer(): boolean {
     const player = this.player;
-    if (player.respawnAt || this.time < player.protectedUntil) return false;
-    this.hits++; player.respawnAt = this.time + 0.4; player.vx = player.vy = 0;
+    if (this.gameOver || player.respawnAt || this.time < player.protectedUntil) return false;
+    this.hits++; this.grit--;
+    if (this.gameOver) {
+      this.gritReadyAt = this.oneUpReadyAt = 0; this.oneUp = null;
+    } else if (this.difficulty === 'classic') this.scheduleOneUp();
+    // A second hit leaves the current refill in progress.
+    else if (!this.gritReadyAt) this.gritReadyAt = this.time + GRIT_RECOVERY_SECONDS;
+    player.respawnAt = this.gameOver ? 0 : this.time + 0.4;
+    player.vx = player.vy = 0;
     this.emit('hit', player); return true;
   }
-  private explode(position: Vec) {
+  private explode(position: Vec, directHit = false) {
     this.emit('explosion', position);
-    if (nearBox(position, this.playerBox(), TUNING.explosionRadius)) this.hitPlayer();
+    if (directHit || (this.difficulty === 'classic' && nearBox(position, this.playerBox(), TUNING.explosionRadius))) this.hitPlayer();
+    if (this.gameOver) return;
     for (const enemy of this.enemies) if (enemy.alive && nearBox(position, this.enemyBox(enemy), 2)) enemy.alive = false;
     for (const plane of this.planes) if (plane.alive && nearBox(position, this.planeBox(plane), 2)) this.destroyPlane(plane);
   }
@@ -290,7 +345,8 @@ export class Simulation {
         this.player.grounded = false; this.lastGround = -Infinity;
         this.score += 50; this.stomps++; this.emit('stomp', enemy);
       } else if (overlaps(this.playerBox(), this.enemyBox(enemy))) {
-        enemy.alive = false; this.explode(enemy);
+        enemy.alive = false; this.explode(enemy, true);
+        if (this.gameOver) return;
       }
     }
   }
@@ -317,10 +373,11 @@ export class Simulation {
     if (sameBank.length < TUNING.troopsPerBank) this.addEnemy(drop.x, drop.y).facing = plane.facing;
   }
   private movePlanes(dt: number) {
-    if (this.spawning && this.time >= this.nextPlane) {
+    if (this.spawning && this.time >= this.nextPlane && (this.difficulty === 'classic' || !this.planes.some(p => p.alive))) {
       const facing = this.random() < 0.5 ? 1 : -1;
       const spawn = facing > 0 ? this.config.leftSpawn : this.config.rightSpawn;
-      this.addPlane(spawn.x, spawn.y, facing); this.nextPlane += 5;
+      this.addPlane(spawn.x, spawn.y, facing);
+      this.nextPlane = (this.difficulty === 'classic' ? this.nextPlane : this.time) + 5;
     }
     for (const plane of this.planes) {
       if (!plane.alive) continue;
@@ -339,15 +396,16 @@ export class Simulation {
   private rocketContact(rocket: Rocket, from: Vec, to: Vec): { t: number; type: string; normal?: Vec } | null {
     const candidates: { t: number; type: string; normal?: Vec }[] = [];
     if (!this.player.respawnAt) {
+      const { radius } = ROCKET_HITBOX[this.difficulty];
       const helmet = this.helmet();
-      const t = segmentCircle(from, to, helmet, TUNING.helmetRadius + TUNING.rocketRadius);
+      const t = segmentCircle(from, to, helmet, TUNING.helmetRadius + radius);
       if (t !== null) {
         const contact = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
         const normal = unit(subtract(contact, helmet));
         if (contact.y >= helmet.y && dot({ x: rocket.vx, y: rocket.vy }, normal) < -EPS) candidates.push({ t, type: 'helmet', normal });
       }
       if (this.time >= this.player.protectedUntil && this.time >= rocket.ignorePlayerUntil) {
-        const box = this.playerBox(); box.halfX += TUNING.rocketRadius; box.halfY += TUNING.rocketRadius;
+        const box = this.playerBox(); box.halfX += radius; box.halfY += radius;
         const bodyT = segmentBox(from, to, box);
         if (bodyT !== null) candidates.push({ t: bodyT, type: 'body' });
       }
@@ -364,13 +422,14 @@ export class Simulation {
     return candidates[0] ?? null;
   }
   private moveProjectiles(dt: number) {
+    const { offset } = ROCKET_HITBOX[this.difficulty];
     for (const rocket of this.rockets) {
       if (!rocket.alive) continue;
       rocket.age += dt;
       const from = { x: rocket.x, y: rocket.y }, to = { x: rocket.x + rocket.vx * dt, y: rocket.y + rocket.vy * dt };
       const direction = unit({ x: rocket.vx, y: rocket.vy });
-      const tipFrom = { x: from.x + direction.x * TUNING.rocketTipOffset, y: from.y + direction.y * TUNING.rocketTipOffset };
-      const tipTo = { x: to.x + direction.x * TUNING.rocketTipOffset, y: to.y + direction.y * TUNING.rocketTipOffset };
+      const tipFrom = { x: from.x + direction.x * offset, y: from.y + direction.y * offset };
+      const tipTo = { x: to.x + direction.x * offset, y: to.y + direction.y * offset };
       const contact = this.rocketContact(rocket, tipFrom, tipTo);
       if (contact) {
         rocket.x = from.x + (to.x - from.x) * contact.t; rocket.y = from.y + (to.y - from.y) * contact.t;
@@ -381,7 +440,11 @@ export class Simulation {
           rocket.ignorePlayerUntil = this.time + 0.12;
           if (!rocket.returned) { this.score += 100; this.returns++; rocket.returned = true; }
           this.emit('deflect', { x: tipFrom.x + (tipTo.x - tipFrom.x) * contact.t, y: tipFrom.y + (tipTo.y - tipFrom.y) * contact.t });
-        } else { rocket.alive = false; this.explode({ x: tipFrom.x + (tipTo.x - tipFrom.x) * contact.t, y: tipFrom.y + (tipTo.y - tipFrom.y) * contact.t }); }
+        } else {
+          rocket.alive = false;
+          this.explode({ x: tipFrom.x + (tipTo.x - tipFrom.x) * contact.t, y: tipFrom.y + (tipTo.y - tipFrom.y) * contact.t }, contact.type === 'body');
+          if (this.gameOver) return;
+        }
       } else { rocket.x = to.x; rocket.y = to.y; }
       if (rocket.age > 12 || rocket.x < -35 || rocket.x > 65 || rocket.y < -16 || rocket.y > 24) rocket.alive = false;
     }
@@ -401,9 +464,19 @@ export class Simulation {
   }
   step(dt: number, input: Input) {
     if (!(dt > 0 && dt <= 1 / 30)) throw new Error('Simulation requires small fixed steps');
+    if (this.gameOver) return;
     this.time += dt;
+    // Refill before resolving this tick's hazards. Only one point charges at a time.
+    if (this.gritReadyAt && this.gritReadyAt <= this.time + EPS) {
+      this.grit++;
+      this.gritReadyAt = this.grit < MAX_GRIT ? this.gritReadyAt + GRIT_RECOVERY_SECONDS : 0;
+    }
     const previousFoot = this.player.y - TUNING.playerHalfY;
-    this.movePlayer(dt, input); this.moveEnemies(dt, previousFoot); this.movePlanes(dt); this.moveProjectiles(dt);
+    // A fatal contact ends the tick before later actors can spawn or score.
+    this.movePlayer(dt, input);
+    if (!this.gameOver) this.moveEnemies(dt, previousFoot);
+    if (!this.gameOver) { this.movePlanes(dt); this.moveProjectiles(dt); }
+    if (!this.gameOver && this.difficulty === 'classic') this.updateOneUp(dt);
     this.enemies = this.enemies.filter(e => e.alive); this.planes = this.planes.filter(p => p.alive);
     this.rockets = this.rockets.filter(r => r.alive); this.artillery = this.artillery.filter(s => s.alive);
   }

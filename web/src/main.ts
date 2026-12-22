@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import baseline from './generated/baseline.json';
-import { Simulation, FixedClock, STEP, TUNING } from './simulation.ts';
-import type { Actor, GameEvent, Rocket, WorldConfig } from './simulation.ts';
-import { actorSheets, ANIMATION_SPEED, combine, cycleFrame, sampleAnimation, scenery, terrain, TROOP_HEIGHT_SCALE, turretFrame, water } from './art.ts';
+import { Simulation, FixedClock, GRIT_RECOVERY_SECONDS, MAX_GRIT, ROCKET_HITBOX, STEP, TUNING } from './simulation.ts';
+import type { Actor, Difficulty, GameEvent, Rocket, WorldConfig } from './simulation.ts';
+import { actorSheets, ANIMATION_SPEED, combine, cycleFrame, oneUp, sampleAnimation, scenery, terrain, TROOP_HEIGHT_SCALE, turretFrame, water } from './art.ts';
 import { burstFrame, impactBurst, PixelFeedback, planeBursts, type PlaneBurst } from './feedback.ts';
 import './style.css';
 
@@ -16,6 +16,7 @@ type Manifest = {
   camera: { x: number; y: number; halfHeight: number };
 };
 const manifest = baseline as unknown as Manifest;
+const classicEntry = document.documentElement.classList.contains('classic-loading');
 const WIDTH = 1280, HEIGHT = 720, PPU = HEIGHT / (manifest.camera.halfHeight * 2);
 const x = (n: number) => WIDTH / 2 + (n - manifest.camera.x) * PPU;
 const y = (n: number) => HEIGHT / 2 - (n - manifest.camera.y) * PPU;
@@ -37,22 +38,22 @@ type Effect = { sprite: Phaser.GameObjects.Image; start: number } & (
   { clip: 'enemySquashed'; x: number; y: number } |
   { clip: 'Explosion'; x: number; y: number; burst: PlaneBurst; kind: 'impact' | 'aircraft' | 'secondary' }
 );
+type Screen = 'menu' | 'playing' | 'paused' | 'game-over';
 type DebugSnapshot = ReturnType<Field['snapshot']>;
 declare global {
-  interface Window { __soldierBob?: { snapshot: () => DebugSnapshot; advance: (seconds: number, move?: number, jump?: boolean) => DebugSnapshot; scenario: (name: string) => DebugSnapshot; live: () => void } }
+  interface Window { __soldierBob?: { snapshot: () => DebugSnapshot; hit: () => DebugSnapshot; advance: (seconds: number, move?: number, jump?: boolean) => DebugSnapshot; scenario: (name: string) => DebugSnapshot; live: () => void } }
 }
 
 class Field extends Phaser.Scene {
   world = new Simulation(manifest.config);
-  private started = false;
-  private paused = false;
+  private screen: Screen = 'menu';
   private manual = false;
   private clock = new FixedClock();
   private held = new Set<string>();
   private jumpQueued = false;
   private images = new Map<number, Phaser.GameObjects.Image>();
   private rocketMotion = new WeakMap<Rocket, { launchAngle: number; spin?: { start: number; rate: number } }>();
-  private upgraded = true;
+  private upgraded = !classicEntry;
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private artKeys = new Set<string>();
   private originalEnvironment: Phaser.GameObjects.Image[] = [];
@@ -65,32 +66,52 @@ class Field extends Phaser.Scene {
   private shield!: Phaser.GameObjects.Graphics;
   private turrets: { image: Phaser.GameObjects.Image; source: Manifest['staticSprites'][number]; firedAt: number }[] = [];
   private playerImage!: Phaser.GameObjects.Image;
+  private oneUpImage!: Phaser.GameObjects.Image;
   private debug!: Phaser.GameObjects.Graphics;
   private debugVisible = false;
   private effects: Effect[] = [];
   private flashes: { circle: Phaser.GameObjects.Rectangle; text?: Phaser.GameObjects.Text; age: number; life: number }[] = [];
   private music?: Phaser.Sound.BaseSound;
-  private messageUntil = 0;
+  private gritSlots: HTMLElement[] = [];
+  private displayedGrit = -1;
   constructor() { super('Field'); }
   preload() {
     const splash = dom('splash'), bar = dom('load-bar'), label = dom('load-label'), percent = dom('load-percent');
-    const showProgress = (progress: number) => {
-      const value = Math.round(progress * 100);
-      splash.style.setProperty('--loaded', value + '%');
-      bar.setAttribute('aria-valuenow', String(value));
-      label.textContent = value === 100 ? 'Preparing field' : 'Loading assets';
-      percent.textContent = value + '%';
+    // Count time spent fetching Phaser toward the minimum, and never outrun actual downloads.
+    const fillStart = performance.now();
+    const splashStart = performance.getEntriesByName('bob-splash')[0]?.startTime ?? fillStart;
+    const fillEnd = splashStart + 1200;
+    const menuAt = fillEnd + 150;
+    let displayed = -1;
+    const updateSplash = () => {
+      const now = performance.now();
+      const limit = this.reduced || now >= fillEnd ? 1 : (now - fillStart) / (fillEnd - fillStart);
+      const value = Math.min(Math.round(this.load.progress * 100), Math.floor(limit * 100));
+      if (value !== displayed) {
+        displayed = value;
+        splash.style.setProperty('--loaded', value + '%');
+        bar.setAttribute('aria-valuenow', String(value));
+        label.textContent = value === 100 ? 'Preparing field' : 'Loading assets';
+        percent.textContent = value + '%';
+      }
+      const failed = splash.classList.contains('failed');
+      if (!failed && (!this.sys.isActive() || (!this.reduced && now < menuAt))) return;
+      this.game.events.off(Phaser.Core.Events.POST_RENDER, updateSplash);
+      if (failed) return;
+      dom('loading').hidden = true;
+      dom<HTMLButtonElement>('start-button').disabled = false;
+      if (classicEntry) {
+        this.showScreen('playing');
+        document.documentElement.classList.remove('classic-loading');
+      } else dom('start-screen').hidden = false;
     };
     const showError = (file: Phaser.Loader.File) => {
       if (file.type === 'image') splash.classList.add('failed');
       else dom('status-text').textContent = 'Some sounds couldn’t load. You can still play.';
     };
-    this.load.on('progress', showProgress);
+    this.game.events.on(Phaser.Core.Events.POST_RENDER, updateSplash);
     this.load.on('loaderror', showError);
-    this.load.once('complete', () => {
-      this.load.off('progress', showProgress);
-      this.load.off('loaderror', showError);
-    });
+    this.load.once('complete', () => this.load.off('loaderror', showError));
     for (const [key, texture] of Object.entries(manifest.textures)) this.load.image(key, texture.url);
     for (const file of ['bgm.mp3', 'jump.wav', 'squash.wav', 'metal.wav', 'explosion.mp3', 'pause.mp3']) this.load.audio(file, manifest.media['Music & Audio/' + file]);
   }
@@ -125,75 +146,132 @@ class Field extends Phaser.Scene {
       else { this.originalEnvironment.push(image); image.setVisible(false); }
     }
     this.playerImage = this.paint(undefined, PLAYER, 21300000, this.world.player.x, this.world.player.y, 0.627926, 0.627926).setDepth(20);
+    this.textures.addCanvas('one-up:classic', oneUp(false));
+    this.textures.addCanvas('one-up:remastered', oneUp(true));
+    this.oneUpImage = this.add.image(0, 0, 'one-up:classic').setDepth(18).setVisible(false);
     this.debug = this.add.graphics().setDepth(100);
     this.feedback = new PixelFeedback(this);
     this.shield = this.add.graphics().setDepth(21);
     if (this.cache.audio.exists('bgm.mp3')) this.music = this.sound.add('bgm.mp3', { loop: true, volume: 0.22 });
     const start = dom<HTMLButtonElement>('start-button');
+    const picker = dom('difficulty-screen');
+    const showPicker = (open: boolean) => {
+      picker.hidden = !open;
+      dom('start-screen').hidden = open;
+      (open ? dom('difficulty-' + this.world.difficulty) : start).focus();
+    };
+    dom('pause-screen').classList.toggle('classic-entry', classicEntry);
     const how = dom('how-button'), instructions = dom<HTMLDialogElement>('how-to-play');
     const classic = dom<HTMLInputElement>('graphics-classic'), remastered = dom<HTMLInputElement>('graphics-remastered');
     const idle = manifest.clips.idle.keys[0];
     dom<HTMLImageElement>('preview-classic').src = this.textures.getBase64(idle.texture, String(idle.frame));
     dom<HTMLImageElement>('preview-remastered').src = this.textures.getBase64('upgrade:' + idle.texture, String(idle.frame));
-    remastered.checked = this.upgraded;
-    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
-      dom('loading').hidden = true;
-      dom('start-screen').hidden = false;
-      start.disabled = false;
+    this.gritSlots = Array.from({ length: MAX_GRIT }, () => {
+      const slot = document.createElement('span');
+      slot.className = 'grit-slot';
+      const back = new Image(), front = new Image();
+      back.alt = front.alt = '';
+      front.className = 'front';
+      slot.append(back, front);
+      return slot;
     });
-    const resume = () => this.setPaused(false);
-    const restart = () => this.restart();
-    const pause = () => { if (this.started) this.setPaused(!this.paused); };
-    const sound = () => {
-      this.sound.mute = !this.sound.mute;
-      dom('sound-button').textContent = this.sound.mute ? 'Sound off' : 'Sound on';
-      dom('sound-button').setAttribute('aria-pressed', String(this.sound.mute));
-      this.game.canvas.focus();
+    dom('grit').replaceChildren(...this.gritSlots);
+    dom('grit-example').replaceChildren(...this.gritSlots.map(slot => slot.cloneNode(true)));
+    const setting = (id: string, enabled: boolean, on: string, off: string) => {
+      const button = dom(id);
+      button.textContent = enabled ? on : off;
+      button.setAttribute('aria-pressed', String(enabled));
+    };
+    // Web Audio can report the previous gain until the next audio render quantum.
+    let muted = this.sound.mute;
+    const syncSettings = () => {
+      (this.upgraded ? remastered : classic).checked = true;
+      setting('art-button', this.upgraded, 'Remastered', 'Classic');
+      setting('effects-button', this.reduced, 'Reduced', 'Full');
+      setting('sound-button', !muted, 'On', 'Off');
     };
     const setArtwork = (upgraded: boolean) => {
       this.upgraded = upgraded;
-      (upgraded ? remastered : classic).checked = true;
-      dom('art-button').textContent = this.upgraded ? 'Art: Remaster' : 'Art: Original';
-      dom('art-button').setAttribute('aria-pressed', String(!this.upgraded));
-      for (const image of this.originalEnvironment) image.setVisible(!this.upgraded);
-      for (const image of this.upgradedEnvironment) image.setVisible(this.upgraded);
+      this.oneUpImage.setTexture(upgraded ? 'one-up:remastered' : 'one-up:classic').setDisplaySize(48, 40);
+      syncSettings();
+      const portrait = dom<HTMLImageElement>(upgraded ? 'preview-remastered' : 'preview-classic');
+      dom<HTMLImageElement>('modern-icon').src = portrait.src;
+      dom<HTMLImageElement>('classic-icon').src = this.textures.getBase64(this.oneUpImage.texture.key);
+      document.querySelectorAll<HTMLImageElement>('.grit-slot img').forEach(icon => { icon.src = portrait.src; });
+      for (const image of this.originalEnvironment) image.setVisible(!upgraded);
+      for (const image of this.upgradedEnvironment) image.setVisible(upgraded);
       this.feedback.clear(); this.renderWorld(0);
-      if (this.started) this.game.canvas.focus();
     };
+    const selectDifficulty = (difficulty: Difficulty) => {
+      if (this.screen !== 'menu') return;
+      this.resetWorld(difficulty);
+      dom('health-label').textContent = difficulty === 'classic' ? 'Lives' : 'Grit';
+      this.displayedGrit = -1;
+      this.renderGrit();
+    };
+    selectDifficulty(classicEntry ? 'classic' : 'modern');
+    setArtwork(this.upgraded);
     const effects = () => {
       this.reduced = !this.reduced;
-      dom('effects-button').textContent = this.reduced ? 'Effects: Reduced' : 'Effects: Full';
-      dom('effects-button').setAttribute('aria-pressed', String(this.reduced));
-      this.feedback.clear(); this.game.canvas.focus();
+      syncSettings();
+      this.feedback.clear(); this.renderWorld(0);
     };
-    dom('effects-button').textContent = this.reduced ? 'Effects: Reduced' : 'Effects: Full';
-    dom('effects-button').setAttribute('aria-pressed', String(this.reduced));
+    const sound = () => {
+      muted = !muted;
+      this.sound.mute = muted;
+      syncSettings();
+    };
+    const resume = () => this.showScreen('playing');
+    const restart = () => this.resetRun('playing');
+    const exit = () => this.resetRun('menu');
     const keydown = (event: KeyboardEvent) => {
-      if (!this.started) {
+      if (this.screen === 'menu') {
+        if (!picker.hidden && event.code === 'Escape') {
+          event.preventDefault();
+          showPicker(false);
+          return;
+        }
+        if (event.repeat && event.code === 'Enter') event.preventDefault();
         // Let focused menu controls and the modal handle their own activation keys.
-        if (event.code === 'Enter' && !event.repeat && !instructions.open && event.target === document.body) {
+        if (event.code === 'Enter' && !event.repeat && picker.hidden && !instructions.open && event.target === document.body) {
           event.preventDefault();
           start.click();
         }
         return;
       }
-      if (event.target instanceof HTMLButtonElement && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'KeyW'].includes(event.code)) return;
+      if (event.repeat) {
+        if (event.code === 'Space' || event.code === 'Enter') event.preventDefault();
+        return;
+      }
+      if (event.code === 'KeyR') { restart(); return; }
+      if (this.screen === 'game-over') return;
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        this.showScreen(this.screen === 'paused' ? 'playing' : 'paused');
+        return;
+      }
+      // Preserve native button activation and tab navigation while paused.
+      if (this.screen === 'paused') return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
-      if (event.repeat) return;
-      if (event.code === 'Escape') { this.setPaused(!this.paused); return; }
-      if (event.code === 'Enter' && this.paused) { this.setPaused(false); return; }
-      if (event.code === 'KeyR') { this.restart(); return; }
       if (event.code === 'F2' && import.meta.env.DEV) { event.preventDefault(); this.debugVisible = !this.debugVisible; return; }
-      if (this.paused) return;
       this.held.add(event.code);
       if (['Space', 'KeyW', 'ArrowUp'].includes(event.code)) this.jumpQueued = true;
     };
     const keyup = (event: KeyboardEvent) => this.held.delete(event.code);
-    const blur = () => { this.held.clear(); this.jumpQueued = false; if (this.started) this.setPaused(true); };
+    const blur = () => { if (this.screen === 'playing') this.showScreen('paused'); };
     const visibility = () => { if (document.hidden) blur(); };
     const controls = new AbortController();
     const options = { signal: controls.signal };
-    start.addEventListener('click', () => this.begin(), options);
+    start.addEventListener('click', () => showPicker(true), options);
+    dom('difficulty-back').addEventListener('click', () => showPicker(false), options);
+    for (const mode of ['modern', 'classic'] as const) {
+      dom('difficulty-' + mode).addEventListener('click', () => {
+        if (picker.hidden) return;
+        selectDifficulty(mode);
+        this.sound.unlock();
+        this.showScreen('playing');
+      }, options);
+    }
     let guideUpgraded: boolean | undefined;
     how.addEventListener('click', () => {
       if (guideUpgraded !== this.upgraded) {
@@ -208,7 +286,9 @@ class Field extends Phaser.Scene {
     remastered.addEventListener('change', () => setArtwork(true), options);
     dom('resume-button').addEventListener('click', resume, options);
     dom('restart-button').addEventListener('click', restart, options);
-    dom('pause-button').addEventListener('click', pause, options);
+    dom('retry-button').addEventListener('click', restart, options);
+    dom('exit-button').addEventListener('click', exit, options);
+    dom('game-over-exit-button').addEventListener('click', exit, options);
     dom('sound-button').addEventListener('click', sound, options);
     dom('art-button').addEventListener('click', () => setArtwork(!this.upgraded), options);
     dom('effects-button').addEventListener('click', effects, options);
@@ -221,8 +301,14 @@ class Field extends Phaser.Scene {
     });
     if (import.meta.env.DEV) window.__soldierBob = {
       snapshot: () => this.snapshot(),
+      hit: () => {
+        if (this.screen === 'playing' && this.world.hitPlayer()) {
+          this.processEvents(this.world.drainEvents()); this.renderWorld(0);
+        }
+        return this.snapshot();
+      },
       advance: (seconds, move = 0, jump = false) => {
-        for (let i = 0; i < Math.round(seconds / STEP); i++) {
+        for (let i = 0; this.screen === 'playing' && i < Math.round(seconds / STEP); i++) {
           this.world.step(STEP, { move, jump: jump && i === 0 });
           this.processEvents(this.world.drainEvents()); this.renderWorld(STEP);
         }
@@ -231,9 +317,9 @@ class Field extends Phaser.Scene {
       scenario: name => this.scenario(name),
       live: () => { this.manual = false; this.clock.reset(); },
     };
-    this.renderWorld(0);
   }
   private setGuideArtwork(guide: HTMLDialogElement) {
+    dom<HTMLImageElement>('one-up-example').src = dom<HTMLImageElement>('classic-icon').src;
     // Share a single pose across every occurrence of an actor in the diagram.
     for (const [actor, clip] of Object.entries(GUIDE_CLIPS)) {
       const images = guide.querySelectorAll(`image[data-actor="${actor}"]`);
@@ -246,36 +332,55 @@ class Field extends Phaser.Scene {
       images.forEach(image => image.setAttribute('href', src));
     }
   }
-  private begin() {
-    if (this.started) return;
-    this.started = true; this.clock.reset();
-    dom('start-screen').hidden = true;
-    dom('splash').hidden = true;
-    dom('field').inert = false;
-    this.sound.unlock(); this.music?.play(); this.game.canvas.focus();
-    this.message('Your helmet is your best weapon.', 3);
+  private showScreen(screen: Screen) {
+    const previous = this.screen;
+    this.screen = screen;
+    this.clock.reset(); this.held.clear(); this.jumpQueued = false;
+    dom('splash').hidden = dom('start-screen').hidden = screen !== 'menu';
+    dom('difficulty-screen').hidden = true;
+    dom('field').inert = screen === 'menu';
+    dom('game').inert = screen !== 'playing';
+    dom('hud').hidden = screen !== 'playing';
+    dom('pause-screen').hidden = screen !== 'paused';
+    dom('game-over-screen').hidden = screen !== 'game-over';
+
+    if ((screen === 'paused' || (previous === 'paused' && screen === 'playing')) && this.cache.audio.exists('pause.mp3')) {
+      this.sound.play('pause.mp3', { volume: 0.22 });
+    }
+    switch (screen) {
+      case 'playing':
+        if (this.music?.isPaused) this.music.resume();
+        else if (!this.music?.isPlaying) this.music?.play();
+        this.game.canvas.focus();
+        break;
+      case 'paused':
+        this.music?.pause();
+        dom('resume-button').focus();
+        break;
+      case 'game-over':
+        this.music?.stop();
+        dom('final-score').textContent = dom('score').textContent;
+        dom('retry-button').focus();
+        break;
+      case 'menu':
+        this.sound.stopAll();
+        dom('start-button').focus();
+        break;
+    }
   }
-  private setPaused(paused: boolean) {
-    if (this.paused !== paused && this.cache.audio.exists('pause.mp3')) this.sound.play('pause.mp3', { volume: 0.22 });
-    this.paused = paused; this.clock.reset(); this.held.clear(); this.jumpQueued = false;
-    dom('pause-screen').hidden = !paused;
-    dom('pause-button').textContent = paused ? 'Resume' : 'Pause';
-    if (paused) { this.music?.pause(); dom('resume-button').focus(); }
-    else { this.music?.resume(); this.game.canvas.focus(); }
+  private resetWorld(difficulty = this.world.difficulty) {
+    // Vary only the pickups between runs, preserving the original enemy sequence.
+    this.world.reset(difficulty, Math.floor(Math.random() * 0x100000000));
   }
-  private restart() {
-    this.world.reset(); this.clock.reset(); this.held.clear(); this.jumpQueued = false;
+  private resetRun(next: 'playing' | 'menu') {
+    this.resetWorld(); this.manual = false;
     for (const turret of this.turrets) turret.firedAt = -Infinity;
     for (const image of this.images.values()) image.destroy(); this.images.clear();
     for (const effect of this.effects) effect.sprite.destroy(); this.effects = [];
     for (const flash of this.flashes) { flash.circle.destroy(); flash.text?.destroy(); } this.flashes = [];
     this.feedback.clear(); this.shield.clear(); this.grounded = false; this.landingUntil = this.helmetUntil = 0;
-    this.setPaused(false); this.message('Fresh field. Same helmet.', 2);
+    this.showScreen(next);
     this.renderWorld(0);
-  }
-  private message(text: string, seconds: number) {
-    dom('field-message').textContent = text; dom('field-message').classList.add('visible');
-    this.messageUntil = this.world.time + seconds;
   }
   private paint(image: Phaser.GameObjects.Image | undefined, texture: string, frameId: number, px: number, py: number, scaleX: number, scaleY: number, flip = false, rotation = 0) {
     // Extra remaster frames share the original first pose's display bounds.
@@ -324,7 +429,7 @@ class Field extends Phaser.Scene {
               rate: event.type === 'stomp' ? 0.85 : event.type === 'deflect' ? 1.15 : 1 };
         this.sound.play(SOUND[event.type], sound);
       }
-      if (event.type === 'hit') { this.message('Back on your feet.', 1.8); continue; }
+      if (event.type === 'hit') continue;
       if (event.type === 'deflect') this.helmetUntil = this.world.time + 0.16;
       if (event.type === 'shot' && this.turrets.length) {
         // The muzzle marker is slightly offset from the matching icon.
@@ -397,15 +502,14 @@ class Field extends Phaser.Scene {
     return true;
   }
   update(_time: number, delta: number) {
-    if (this.started && !this.paused && !this.manual) {
-      this.clock.advance(delta / 1000, () => {
-        const move = Number(this.held.has('KeyD') || this.held.has('ArrowRight')) - Number(this.held.has('KeyA') || this.held.has('ArrowLeft'));
-        this.world.step(STEP, { move, jump: this.jumpQueued });
-        this.jumpQueued = false;
-        this.processEvents(this.world.drainEvents());
-      });
-    }
-    this.renderWorld(this.started && !this.paused && !this.manual ? Math.min(delta / 1000, 0.05) : 0);
+    if (this.screen !== 'playing' || this.manual) return;
+    this.clock.advance(delta / 1000, () => {
+      const move = Number(this.held.has('KeyD') || this.held.has('ArrowRight')) - Number(this.held.has('KeyA') || this.held.has('ArrowLeft'));
+      this.world.step(STEP, { move, jump: this.jumpQueued });
+      this.jumpQueued = false;
+      this.processEvents(this.world.drainEvents());
+    });
+    this.renderWorld(Math.min(delta / 1000, 0.05));
   }
   private renderWorld(dt: number) {
     if (!this.playerImage) return;
@@ -427,7 +531,7 @@ class Field extends Phaser.Scene {
       const h = this.playerImage.displayHeight;
       this.playerImage.setDisplaySize(this.playerImage.displayWidth * 1.08, h * 0.9).setY(this.playerImage.y + h * 0.05);
     }
-    this.playerImage.setVisible(!p.respawnAt).setAlpha(!this.reduced && this.world.time < p.protectedUntil && Math.floor(this.world.time * 8) % 2 ? 0.5 : 1);
+    this.playerImage.setVisible(!p.respawnAt && !this.world.gameOver).setAlpha(!this.reduced && this.world.time < p.protectedUntil && Math.floor(this.world.time * 8) % 2 ? 0.5 : 1);
     this.playerImage.setTint(this.upgraded && this.world.time < this.helmetUntil ? 0xfff0bd : 0xffffff);
     this.shield.clear();
     if (!p.respawnAt && this.world.time < p.protectedUntil) {
@@ -444,6 +548,12 @@ class Field extends Phaser.Scene {
       if (this.upgraded && !this.reduced) {
         this.feedback.muzzleFlash(image.x, image.y - image.displayHeight / 2 + 5, this.world.time - firedAt);
       }
+    }
+    const pickup = this.world.oneUp;
+    this.oneUpImage.setVisible(!!pickup);
+    if (pickup) {
+      const bob = this.reduced ? 0 : 2 * Math.sin(pickup.age * 4);
+      this.oneUpImage.setPosition(Math.round(x(pickup.x)), Math.round(y(pickup.y) - bob));
     }
     const active = new Set<number>();
     for (const enemy of this.world.enemies) {
@@ -481,10 +591,27 @@ class Field extends Phaser.Scene {
       if (flash.age > flash.life) { flash.circle.destroy(); flash.text?.destroy(); }
     }
     this.flashes = this.flashes.filter(flash => flash.age <= flash.life);
-    dom('score').textContent = String(this.world.score).padStart(6, '0');
-    dom('returns').textContent = String(this.world.returns);
-    if (this.world.time > this.messageUntil) dom('field-message').classList.remove('visible');
+    const score = String(this.world.score).padStart(6, '0');
+    if (dom('score').textContent !== score) dom('score').textContent = score;
+    this.renderGrit();
+    if (this.world.gameOver && this.screen === 'playing') this.showScreen('game-over');
     this.drawDebug();
+  }
+  private renderGrit() {
+    const { grit, gritReadyAt, time } = this.world;
+    if (grit !== this.displayedGrit) {
+      this.displayedGrit = grit;
+      dom('grit').setAttribute('aria-label', `${dom('health-label').textContent}: ${grit} of ${MAX_GRIT}`);
+      this.gritSlots.forEach((slot, i) => {
+        slot.classList.toggle('lost', i >= grit);
+        slot.style.removeProperty('--fill');
+      });
+    }
+    // The next empty badge shows the same running timer even if Bob takes another hit.
+    if (gritReadyAt) {
+      const fraction = 1 - (gritReadyAt - time) / GRIT_RECOVERY_SECONDS;
+      this.gritSlots[grit].style.setProperty('--fill', (100 * fraction).toFixed(1) + '%');
+    }
   }
   private drawDebug() {
     this.debug.clear(); if (!this.debugVisible) return;
@@ -492,20 +619,24 @@ class Field extends Phaser.Scene {
     for (const polygon of manifest.config.terrain) this.debug.strokePoints(polygon.points.map(p => new Phaser.Math.Vector2(x(p.x), y(p.y))), true);
     const body = this.world.playerBox(); this.debug.strokeRect(x(body.x - body.halfX), y(body.y + body.halfY), body.halfX * 2 * PPU, body.halfY * 2 * PPU);
     const helmet = this.world.helmet(); this.debug.lineStyle(1, 0xffed96); this.debug.strokeCircle(x(helmet.x), y(helmet.y), TUNING.helmetRadius * PPU);
+    const { offset, radius } = ROCKET_HITBOX[this.world.difficulty];
     for (const rocket of this.world.rockets) {
       const speed = Math.hypot(rocket.vx, rocket.vy) || 1;
-      this.debug.strokeCircle(x(rocket.x + rocket.vx / speed * TUNING.rocketTipOffset), y(rocket.y + rocket.vy / speed * TUNING.rocketTipOffset), TUNING.rocketRadius * PPU);
+      this.debug.strokeCircle(x(rocket.x + rocket.vx / speed * offset), y(rocket.y + rocket.vy / speed * offset), radius * PPU);
     }
   }
   snapshot() {
     const frameOf = (actor: Actor) => (Number(this.images.get(actor.id)!.frame.name) - 21300000) / 2;
-    return { started: this.started, paused: this.paused, time: this.world.time, score: this.world.score,
+    return { started: this.screen !== 'menu', paused: this.screen === 'paused', muted: this.sound.mute,
+      difficulty: this.world.difficulty, oneUp: this.world.oneUp && { ...this.world.oneUp },
+      grit: this.world.grit, gritReadyAt: this.world.gritReadyAt, gameOver: this.world.gameOver, time: this.world.time, score: this.world.score,
       returns: this.world.returns, stomps: this.world.stomps, hits: this.world.hits, destroyedPlanes: this.world.destroyedPlanes,
       player: { ...this.world.player }, enemies: this.world.enemies.map(e => ({ ...e })),
       planes: this.world.planes.map(p => ({ ...p })), rockets: this.world.rockets.map(r => ({ ...r })),
       artillery: this.world.artillery.length, images: this.images.size,
       presentation: { upgraded: this.upgraded, reduced: this.reduced, particles: this.feedback.count, effects: this.effects.length, flashes: this.flashes.length,
         water: this.waterImage.texture.key, playerTexture: this.playerImage.texture.key,
+        oneUpTexture: this.oneUpImage.visible ? this.oneUpImage.texture.key : null,
         rocketAngles: this.world.rockets.map(r => this.images.get(r.id)!.rotation),
         turrets: this.turrets.map(({ image }) => ({
           x: image.x, y: image.y, width: image.displayWidth, height: image.displayHeight,
@@ -526,9 +657,12 @@ class Field extends Phaser.Scene {
         playerBounds: { width: this.playerImage.displayWidth, height: this.playerImage.displayHeight } } };
   }
   private scenario(name: string) {
-    this.begin(); this.restart(); this.manual = true; this.world.spawning = false;
+    this.resetRun('playing'); this.manual = true; this.world.spawning = false;
     this.world.enemies = []; this.world.planes = []; this.world.rockets = [];
-    if (name === 'deflect') {
+    if (name === 'grit') {
+      this.world.score = 150;
+      this.world.player.protectedUntil = 0;
+    } else if (name === 'deflect') {
       this.world.addPlane(this.world.player.x, 8, 0);
       this.world.addRocket(this.world.player.x, 1, 0, -18);
     } else if (name === 'turret') {
@@ -541,7 +675,7 @@ class Field extends Phaser.Scene {
       // Settle Bob and both troops on the real banks before taking the capture.
       this.world.addEnemy(7.6, -6.5); this.world.addEnemy(30, -6.5);
       for (let i = 0; i < 60; i++) this.world.step(STEP, { move: 0, jump: false });
-      this.world.drainEvents(); this.messageUntil = -Infinity;
+      this.world.drainEvents();
       this.world.player.protectedUntil = 0;
       this.world.addPlane(17, 7, 0);
       this.world.addRocket(12, -1.5, -12, -8);

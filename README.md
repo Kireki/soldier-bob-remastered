@@ -13,19 +13,26 @@ npm run dev
 
 Open the Local URL printed by Vite (normally `http://127.0.0.1:5173/`). Asset preparation runs automatically. The original Unity project in `baseline/` is unchanged.
 
-When loading finishes, choose **Classic** or **Remastered** graphics and press **Start**. **How to play** covers the controls, helmet returns, stomps and artillery. Press **Esc** or select **Back** to return to the menu.
+Choose your graphics on the title screen. Press **Start**, then select **Modern** or **Classic** to begin playing. The picker focuses Modern on first launch and the last mode played on later visits. **Back** or **Esc** returns to the title. **How to play** covers both modes in one guide.
+
+Open [`/?classic`](http://127.0.0.1:5173/?classic) to load the original splash and go straight into a run with Classic rules and sprites. The pause menu for this shortcut has Resume, Restart, Exit to menu and Sound. **Esc → Exit to menu** lets you change graphics and choose a new difficulty.
 
 | Control | Action |
 | --- | --- |
 | A / D or Left / Right | Move |
 | Space / W / Up | Jump |
 | Escape | Pause or resume |
-| R | Restart the practice field |
+| R | Restart the run |
 | F2, development build only | Show collision geometry |
 
-Land on enemies from above. Meet incoming rockets with the top of Bob's helmet to send them back. Jump under either turret and strike its base with Bob's helmet to fire straight up. Practice hits respawn Bob; the full lives/game-over flow is a later milestone.
+Land on enemies from above. Meet incoming rockets with the top of Bob's helmet to send them back. Jump under either turret and strike its base with Bob's helmet to fire straight up.
 
-Use **Art: Remaster / Original** to compare the artwork during the same run. **Effects: Full / Reduced** controls sparks, landing motion and animated water; the initial setting respects the system's reduced-motion preference. **Art reference** opens the side-by-side actor, pixel-construction and environment sheet at `/art-review.html`.
+A hit or fall costs one of Bob’s three badges. Losing the last badge ends the run. **Retry** resets the score and restores all three.
+
+- **Modern** uses Grit. One badge refills every 10 seconds of play, and taking another hit preserves the timer. Only the red rocket tip makes contact. Blasts leave Bob unharmed, and only one plane flies at a time.
+- **Classic** uses lives. Collect a 1UP across the pit to regain a life. Only one can appear at a time, and only while a life is missing. Expect a wait of 8–14 seconds with two lives left or 3–6 seconds with one. Watch for overlapping planes and damaging blasts.
+
+On a normal launch, press **Esc** to pause and change **Graphics**, **Effects** or **Sound**. You can also resume, restart or return to the main menu. Settings carry over between runs until you reload the page. Effects initially follow your system’s reduced-motion preference. The side-by-side artwork reference remains available at `/art-review.html`.
 
 ## Verify and build
 

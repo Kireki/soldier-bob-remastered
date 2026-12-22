@@ -88,15 +88,44 @@ try {
     windowsVirtualKeyCode: { Enter: 13, Space: 32, Escape: 27, KeyD: 68, KeyR: 82 }[code] || 0,
     ...(code === 'Enter' && down ? { text: '\r' } : {}),
   });
-  const screenshot = async name => {
-    const height = name === 'art-reference' ? await evaluate('document.documentElement.scrollHeight') : 720;
-    const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: 1280, height, scale: 1 } });
+  const escape = async () => { await key('Escape', true); await key('Escape', false); };
+  const toggleSetting = async id => {
+    await escape();
+    await wait('document.querySelector("#pause-screen").offsetWidth > 0');
+    await click(id);
+    await escape();
+    await wait('document.querySelector("#pause-screen").hidden');
+  };
+  const checkHud = async (grit, progress) => {
+    const slots = await evaluate(`Array.from(document.querySelectorAll('#grit .grit-slot'), slot => ({
+      lost: slot.classList.contains('lost'), icon: !!slot.querySelector('img.front')?.src,
+      fill: parseFloat(getComputedStyle(slot).getPropertyValue('--fill') || '100%'),
+      text: slot.textContent.trim(),
+    }))`);
+    assert.equal(slots.length, 3, 'HUD has three Grit slots');
+    for (const [i, slot] of slots.entries()) {
+      assert.ok(slot.icon, 'Every Grit slot has a foreground portrait');
+      assert.equal(slot.text, '', 'Recovery is shown by the portrait fill alone');
+      assert.equal(slot.lost, i >= grit, 'HUD matches remaining Grit');
+      const expected = i < grit ? 100 : i === grit && grit > 0 ? progress : 0;
+      if (expected !== undefined) assert.ok(Math.abs(slot.fill - expected) <= 1, 'Grit slot ' + i + ' expected ' + expected + '%, got ' + slot.fill + '%');
+    }
+  };
+  const checkField = async () => {
+    assert.ok(await evaluate('document.querySelector("#hud #score").offsetWidth > 0 && document.querySelector("#hud #grit").offsetWidth > 0'));
+    assert.equal(await evaluate('Array.from(document.querySelectorAll("#field button, #field a, #field footer")).some(el => el.offsetWidth > 0)'), false, 'Playfield has no visible controls or footer');
+  };
+  const screenshot = async (name, width = 1280, height = 720) => {
+    if (name === 'art-reference') height = await evaluate('document.documentElement.scrollHeight');
+    const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
     await writeFile(path.join(output, name + '.png'), Buffer.from(data, 'base64'));
     return data;
   };
   const api = expression => evaluate(`window.__soldierBob.${expression}`);
   await send('Page.navigate', { url: devURL }); await send('Page.bringToFront');
   await wait('Boolean(window.__soldierBob) && !document.getElementById("start-button").disabled');
+  assert.ok(await evaluate('performance.now() - performance.getEntriesByName("bob-splash")[0].startTime >= 1350'), 'Fast loads leave time to see Bob march');
+  assert.equal(await evaluate('document.getElementById("load-bar").getAttribute("aria-valuenow")'), '100');
   await evaluate('document.fonts.ready');
   // Inspect the same canvases Phaser packs into the character sheets.
   const { bobFrames, preview, march, troopSoles, outlineGaps, steadyTroop, squashSoles } = await evaluate(`(async () => {
@@ -178,7 +207,35 @@ try {
   const uniquePoses = (top, bottom) => new Set(steps.map(p => p.slice(top * 32, bottom * 32).join())).size;
   assert.ok(uniquePoses(16, 23) >= 6 && uniquePoses(29, 32) >= 6, 'Both arms and boots animate through the stride');
   await screenshot('start');
+  const openPicker = async (last = 'modern') => {
+    assert.ok(await evaluate('document.getElementById("difficulty-screen").hidden'));
+    await click('start-button');
+    await wait('document.getElementById("difficulty-screen").offsetWidth > 0');
+    assert.ok(await evaluate('document.getElementById("start-screen").hidden && document.getElementById("field").inert'));
+    assert.equal(await evaluate('document.activeElement.id'), 'difficulty-' + last);
+  };
+  for (const [width, height] of [[390, 844], [640, 360], [1280, 720]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    assert.ok(await evaluate(`(() => {
+      const horizon = document.querySelector('#splash .horizon');
+      const { width, height } = horizon.getBoundingClientRect();
+      const view = horizon.viewBox.baseVal;
+      const menu = document.getElementById('start-screen').getBoundingClientRect();
+      return Math.abs(height - width * view.height / view.width) < 1 &&
+        menu.top >= 0 && menu.bottom <= innerHeight && menu.left >= 0 && menu.right <= innerWidth;
+    })()`), `Menu fits with an undistorted horizon at ${width} × ${height}`);
+    await openPicker();
+    assert.ok(await evaluate(`(() => {
+      const r = document.getElementById("difficulty-screen").getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+    })()`), 'Difficulty picker fits at ' + width);
+    await screenshot('difficulty-' + width, width, height);
+    if (width === 640) await click('difficulty-back');
+    else await escape();
+    assert.equal(await evaluate('document.activeElement.id'), 'start-button');
+  }
   assert.ok(await evaluate('document.getElementById("graphics-remastered").checked'), 'Remastered graphics by default');
+  assert.equal((await api('snapshot()')).started, false, 'Opening and closing the picker leaves the field idle');
   await click('how-button');
   const helpOpen = 'document.getElementById("how-to-play").open';
   const checkBattlePlan = async () => {
@@ -202,6 +259,13 @@ try {
     return portraits;
   };
   const remasteredPortraits = await checkBattlePlan();
+  const instructions = await evaluate('document.querySelector("#how-to-play").innerText');
+  assert.match(instructions, /grit refills in modern/i);
+  assert.match(instructions, /grit or lives.*game over/i);
+  assert.match(instructions, /1UPs \(Classic only\) restore a life/i);
+  assert.match(instructions, /Bounce rockets off your helmet toward the planes\./);
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#how-to-play button"), b => b.id)'), ['back-button']);
+  await wait('document.getElementById("one-up-example").naturalWidth === 24');
   await evaluate('document.fonts.ready');
   await screenshot('how-to-play');
   await click('back-button');
@@ -220,14 +284,18 @@ try {
   await screenshot('how-to-play-classic');
   await click('back-button');
   await wait('!' + helpOpen);
-  await click('start-button');
+  await openPicker();
+  await key('Enter', true); await key('Enter', false);
   await wait('window.__soldierBob.snapshot().started');
   const classic = await api('snapshot()');
   assert.equal(classic.presentation.upgraded, false, 'Classic selection carries into gameplay');
+  assert.equal(classic.difficulty, 'modern', 'Classic graphics do not change difficulty');
+  assert.equal(await evaluate('document.getElementById("health-label").textContent'), 'Grit');
   assert.ok(!classic.presentation.playerTexture.startsWith('upgrade:'));
-  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Art: Original');
-  await click('art-button');
-  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Art: Remaster');
+  await checkField(); await checkHud(3);
+  assert.equal(await evaluate('document.querySelector("#pause-screen #art-button").textContent'), 'Classic');
+  await toggleSetting('art-button');
+  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Remastered');
   const start = await api('snapshot()');
   assert.ok(start.presentation.upgraded && start.presentation.playerTexture.startsWith('upgrade:'));
   await key('KeyD', true);
@@ -245,6 +313,8 @@ try {
   await evaluate('window.dispatchEvent(new Event("blur"))');
   assert.equal((await api('snapshot()')).paused, true, 'Blur pauses');
   const blurred = await api('snapshot()');
+  // Pair the synthetic blur with focus so Phaser resumes its Web Audio context.
+  await evaluate('window.dispatchEvent(new Event("focus"))');
   await click('resume-button');
   // The key clears on blur, but Bob coasts while the axis and velocity decay.
   await wait(`window.__soldierBob.snapshot().time >= ${blurred.time + 0.7}`);
@@ -254,6 +324,7 @@ try {
 
   await api('scenario("deflect")'); const returned = await api('advance(2)');
   assert.equal(returned.returns, 1); assert.equal(returned.destroyedPlanes, 1); assert.equal(returned.score, 900); assert.equal(returned.hits, 0);
+  assert.equal(await evaluate('document.querySelector("#hud #score").textContent'), '000900');
   await api('scenario("stomp")');
   const checkSquash = (snapshot, frame) => {
     const feet = snapshot.presentation.squashFeet;
@@ -271,18 +342,19 @@ try {
   })()`);
   assert.equal(landing.player.vy, 8, 'Stomp applies the original upward impulse');
   checkSquash(landing, 0);
-  await click('art-button'); checkSquash(await api('snapshot()'), 0);
-  await click('art-button'); checkSquash(await api('advance(0.22)'), 1);
+  await toggleSetting('art-button'); checkSquash(await api('snapshot()'), 0);
+  await toggleSetting('art-button'); checkSquash(await api('advance(0.22)'), 1);
   await screenshot('troop-stomp');
   const stomped = await api('advance(0.15)');
   assert.equal(stomped.presentation.squashFeet.length, 0, 'Squash expires');
   assert.equal(stomped.stomps, 1); assert.equal(stomped.score, 50); assert.equal(stomped.hits, 0);
   await api('scenario("body")'); const hit = await api('advance(0.25)');
-  assert.equal(hit.hits, 1); assert.equal(hit.returns, 0);
+  assert.equal(hit.hits, 1); assert.equal(hit.returns, 0); assert.equal(hit.grit, 2); await checkHud(2);
   await key('KeyR', true); await key('KeyR', false);
   const reset = await api('snapshot()'); assert.equal(reset.score, 0); assert.equal(reset.hits, 0); assert.equal(reset.rockets.length, 0);
+  await checkHud(3);
   await api('live()'); await sleep(4300); await screenshot('gameplay');
-  assert.ok((await api('snapshot()')).planes.length >= 1, 'Natural aircraft spawning');
+  assert.equal((await api('snapshot()')).planes.length, 1, 'One aircraft spawns in Modern');
 
   // Compare artwork on an identical, frozen simulation; presentation cannot alter mechanics.
   const visual = await api('scenario("visual")');
@@ -303,7 +375,7 @@ try {
   assert.ok(hotPixels > 10, 'Diagonal rocket has a visible exhaust core');
   assert.equal(visual.presentation.upgraded, true);
   assert.ok(visual.presentation.playerTexture.startsWith('upgrade:'));
-  await click('art-button'); const original = await api('snapshot()');
+  await toggleSetting('art-button'); const original = await api('snapshot()');
   for (const { presentation } of [visual, original]) {
     assert.equal(presentation.enemyFeet.length, 2);
     for (const { bottom, foot } of presentation.enemyFeet) {
@@ -322,7 +394,7 @@ try {
   assert.ok(original.presentation.turrets.every(t => t.texture === 'Visual/environment/turret.png'));
   assert.deepEqual(original.presentation.playerBounds, visual.presentation.playerBounds, 'Original display bounds preserved');
   assert.equal(original.presentation.playerTexture.startsWith('upgrade:'), false);
-  await screenshot('visual-original'); await click('art-button');
+  await screenshot('visual-original'); await toggleSetting('art-button');
   assert.deepEqual(state(await api('snapshot()')), state(visual), 'Switching back preserves state');
   // Exercise actual Phaser frames, including the six plane poses with no
   // original counterpart, and verify contact throughout the troop spin.
@@ -337,9 +409,9 @@ try {
   assert.deepEqual(seen.troops, new Set([0, 1, 2, 3, 4, 5]));
   assert.deepEqual(seen.planes, new Set([0, 1, 2, 3, 4, 5, 6, 7]));
   assert.deepEqual(seen.rockets, new Set([0, 1, 2, 3]));
-  await click('art-button');
+  await toggleSetting('art-button');
   assert.ok((await api('snapshot()')).presentation.frames.planes[0] < 2, 'Original plane still uses two frames');
-  await click('art-button');
+  await toggleSetting('art-button');
   await api('scenario("turret")');
   const hover = new Set();
   for (let i = 0; i < 4; i++) {
@@ -354,9 +426,9 @@ try {
   assert.ok(fired.presentation.turrets.find(t => t.x > 640).frame < 4);
   assert.deepEqual(mounts(fired), mounts(visual));
   await screenshot('turret-fired');
-  await click('art-button');
+  await toggleSetting('art-button');
   assert.ok(leftFrame(await api('snapshot()')) < 2, 'Original turret uses its own clip');
-  await click('art-button');
+  await toggleSetting('art-button');
   assert.equal(leftFrame(await api('snapshot()')), 4);
   assert.equal(leftFrame(await api('advance(0.08)')), 5, 'Barrel recovers');
   assert.ok(leftFrame(await api('advance(0.1)')) < 4, 'Hover resumes');
@@ -371,15 +443,23 @@ try {
   const turn = spinning.presentation.rocketAngles[0] - spark.presentation.rocketAngles[0];
   assert.ok(Math.abs(Math.cos(turn)) < 1e-6, 'Returned rocket tumbles a quarter turn in 100 ms');
   assert.deepEqual([spinning.rockets[0].vx, spinning.rockets[0].vy], [spark.rockets[0].vx, spark.rockets[0].vy], 'Spin preserves flight');
-  await click('art-button');
+  await toggleSetting('art-button');
   assert.deepEqual((await api('snapshot()')).presentation.rocketAngles, spinning.presentation.rocketAngles, 'Art swap preserves rotation');
-  await click('art-button');
-  const ignition = await api('advance(0.28)');
+  await toggleSetting('art-button');
+  // The collision point depends on difficulty. Sample from the first impact tick.
+  const untilImpact = () => evaluate(`(() => {
+    for (let i = 0; i < 120; i++) {
+      const state = window.__soldierBob.advance(1 / 120);
+      if (state.destroyedPlanes) return state;
+    }
+    throw new Error('Returned rocket missed the plane');
+  })()`);
+  const ignition = await untilImpact();
   assert.equal(ignition.presentation.blasts.length, 7, 'One rocket impact and six aircraft bursts');
   assert.equal(ignition.presentation.blasts.filter(b => b.visible).length, 2, 'Only the impact and central burst start immediately');
   assert.equal(ignition.presentation.effects, 8, 'The last hull pose persists behind the initial flash');
   const impactFrames = new Set();
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 14; i++) {
     const state = i ? await api('advance(1/30)') : ignition;
     const impact = state.presentation.blasts.find(b => b.kind === 'impact');
     impactFrames.add(impact.frame);
@@ -398,32 +478,161 @@ try {
   assert.equal(clear.presentation.effects, 0, 'All explosions expire');
   assert.equal(clear.presentation.particles, 0, 'Particles expire');
   assert.deepEqual(clear.presentation.rocketAngles, [], 'Destroyed rocket is gone');
-  await api('scenario("deflect")'); await api('advance(0.75)');
-  await click('art-button');
+  await api('scenario("deflect")'); await untilImpact();
+  await toggleSetting('art-button');
   assert.equal((await api('snapshot()')).presentation.effects, 2, 'Switching to original art removes hull and delayed bursts');
-  await click('art-button');
-  await click('effects-button'); assert.equal((await api('snapshot()')).presentation.reduced, true);
+  await toggleSetting('art-button');
+  await toggleSetting('effects-button'); assert.equal((await api('snapshot()')).presentation.reduced, true);
   await api('scenario("deflect")'); const reduced = await api('advance(0.35)');
   assert.equal(reduced.returns, 1); assert.equal(reduced.presentation.particles, 0, 'Reduced effects preserve return without sparks');
   assert.ok(Math.abs(reduced.presentation.rocketAngles[0] - Math.PI / 2) < 1e-6, 'Reduced effects keep the rocket aligned with its return path');
   assert.equal(reduced.presentation.water, 'upgrade:water0', 'Reduced effects freeze water animation');
-  const quiet = await api('advance(0.4)');
+  const quiet = await untilImpact();
   assert.deepEqual(quiet.presentation.blasts.map(b => b.kind), ['impact', 'aircraft']);
   assert.equal((await api('advance(0.2)')).presentation.effects, 0, 'Reduced blasts end early');
-  await click('effects-button');
-  await api('scenario("deflect")'); await api('advance(0.75)');
+  await toggleSetting('effects-button');
+  await api('scenario("deflect")'); await untilImpact();
   await api('scenario("visual")');
   assert.equal((await api('snapshot()')).presentation.effects, 0, 'Restart clears effects');
   assert.equal((await api('snapshot()')).presentation.flashes, 0, 'Restart clears score labels');
   await api('live()'); await sleep(100); await key('Escape', true); await key('Escape', false);
   const frozen = await api('snapshot()'); await sleep(150);
   assert.deepEqual(await api('snapshot()'), frozen, 'Pause freezes all presentation clocks');
+  await screenshot('pause');
+  for (const id of ['art-button', 'effects-button', 'sound-button']) {
+    assert.ok(await evaluate(`(() => {
+      const control = document.querySelector('#pause-screen #${id}');
+      const hint = document.getElementById(control.getAttribute('aria-describedby'));
+      return hint?.offsetWidth > 0 && !!hint.textContent.trim();
+    })()`), id + ' has a visible explanation in the pause menu');
+  }
+  await click('sound-button');
+  assert.equal(await evaluate('document.getElementById("sound-button").textContent'), 'Off');
+  assert.equal(await evaluate('document.getElementById("sound-button").getAttribute("aria-pressed")'), 'false');
+  await wait('window.__soldierBob.snapshot().muted');
+  await click('sound-button');
+  assert.equal(await evaluate('document.getElementById("sound-button").textContent'), 'On');
+  await wait('!window.__soldierBob.snapshot().muted');
+  assert.equal((await api('snapshot()')).time, frozen.time, 'Settings leave the field paused');
+
+  const checkMenu = async () => {
+    await wait('document.querySelector("#start-button").offsetWidth > 0 && !document.querySelector("#start-button").disabled');
+    assert.ok(await evaluate('document.getElementById("field").inert && document.getElementById("loading").hidden'));
+    const menu = await api('snapshot()');
+    assert.equal(menu.gritReadyAt, 0, 'Exit clears recovery');
+    assert.deepEqual([menu.started, menu.paused, menu.gameOver, menu.grit, menu.score], [false, false, false, 3, 0]);
+  };
+  const checkFreshRun = async () => {
+    await wait('window.__soldierBob.snapshot().time > 0');
+    const fresh = await api('snapshot()');
+    assert.equal(fresh.gritReadyAt, 0, 'Fresh runs start without a recovery timer');
+    assert.deepEqual([fresh.started, fresh.paused, fresh.gameOver, fresh.grit, fresh.score], [true, false, false, 3, 0]);
+    await checkHud(3); await checkField();
+  };
+  await click('exit-button'); await checkMenu();
+  await openPicker(); await click('difficulty-modern'); await checkFreshRun();
+  // A second hit leaves the first 10-second timer running. Only one portrait fills.
+  const baseline = await api('scenario("grit")');
+  const firstHit = await api('hit()');
+  assert.equal(firstHit.gritReadyAt, firstHit.time + 10);
+  await checkHud(2, 0);
+  await api('advance(2.5)');
+  await checkHud(2, 25);
+  const secondHit = await api('hit()');
+  assert.equal(secondHit.gritReadyAt, firstHit.gritReadyAt);
+  await checkHud(1, 25);
+  const recovering = await api('advance(2.5)');
+  await checkHud(1, 50);
+  await screenshot('grit');
+  await escape();
+  const held = await api('advance(12)');
+  assert.equal(held.time, recovering.time, 'Pausing stops the recovery clock');
+  assert.equal(held.gritReadyAt, recovering.gritReadyAt);
+  await escape();
+  await checkHud(1, 50);
+  await api('advance(5 - 1/120)');
+  await checkHud(1, 100 - 10 / 120);
+  const oneBack = await api('advance(1/120)');
+  assert.equal(oneBack.grit, 2);
+  assert.ok(Math.abs(oneBack.gritReadyAt - firstHit.gritReadyAt - 10) < 1e-6, 'The next point starts a fresh 10-second timer');
+  await checkHud(2, 0);
+  await api('advance(5)');
+  await checkHud(2, 50);
+  const full = await api('advance(5)');
+  assert.deepEqual([full.grit, full.hits, full.score, full.gritReadyAt], [3, 2, baseline.score, 0]);
+  await checkHud(3);
+  const thirdHit = await api('hit()');
+  assert.deepEqual([thirdHit.grit, thirdHit.hits, thirdHit.gameOver], [2, 3, false]);
+  await escape(); await click('restart-button'); await checkFreshRun();
+
+  // Exercise actual hit/respawn handling on an empty field with a nonzero score.
+  const depleteGrit = async () => {
+    const initial = await api('scenario("grit")');
+    assert.ok(initial.score > 0);
+    for (const remaining of [2, 1, 0]) {
+      const after = await api('hit()');
+      assert.equal(after.grit, remaining);
+      assert.equal(after.gameOver, remaining === 0);
+      await checkHud(remaining);
+      if (remaining > 0) {
+        assert.ok(await evaluate('document.getElementById("game-over-screen").hidden'));
+        assert.equal((await api('hit()')).grit, remaining, 'Repeated damage cannot consume more Grit while respawning');
+        await api('advance(2.5)');
+      }
+    }
+    await wait('document.getElementById("game-over-screen").offsetWidth > 0');
+    assert.equal(await evaluate('Number(document.getElementById("final-score").textContent)'), initial.score);
+    const over = await api('snapshot()');
+    assert.equal(over.gritReadyAt, 0, 'Zero Grit ends recovery');
+    await escape(); await evaluate('window.dispatchEvent(new Event("blur"))');
+    await evaluate('window.dispatchEvent(new Event("focus"))');
+    const stopped = await api('advance(12)');
+    assert.deepEqual([stopped.time, stopped.grit, stopped.score, stopped.gameOver], [over.time, 0, initial.score, true]);
+    assert.ok(await evaluate('document.getElementById("pause-screen").hidden && !document.getElementById("game-over-screen").hidden'));
+  };
+  await depleteGrit(); await screenshot('game-over');
+  await click('retry-button'); await checkFreshRun();
+  await depleteGrit();
+  await click('game-over-exit-button'); await checkMenu();
+  await openPicker(); await click('difficulty-classic'); await checkFreshRun();
+  assert.ok(await evaluate('document.getElementById("graphics-remastered").checked'), 'Difficulty leaves graphics unchanged');
+  assert.equal(await evaluate('document.getElementById("health-label").textContent'), 'Lives');
+  const fullLives = await api('scenario("grit")');
+  assert.equal(fullLives.difficulty, 'classic');
+  assert.equal(fullLives.oneUp, null);
+  const lostLife = await api('hit()');
+  assert.deepEqual([lostLife.grit, lostLife.gritReadyAt, lostLife.oneUp], [2, 0, null], 'Classic has no automatic refill or instant pickup');
+  const pickup = await api('advance(15)');
+  assert.equal(pickup.grit, 2, 'The empty life stays empty past the Modern recharge interval');
+  await checkHud(2, 0);
+  assert.ok(pickup.player.x < 9 && pickup.oneUp?.x > 23, '1UP appears across the pit from Bob');
+  assert.equal(pickup.presentation.oneUpTexture, 'one-up:remastered');
+  await screenshot('one-up');
+  await escape();
+  assert.ok(await evaluate('["art-button", "effects-button"].every(id => document.getElementById(id).offsetWidth > 0)'),
+    'Classic difficulty from the normal menu keeps both visual settings');
+  assert.equal(await evaluate('document.querySelectorAll("#pause-screen input[name=difficulty]").length'), 0);
+  await click('art-button');
+  const pausedPickup = await api('snapshot()');
+  assert.equal(pausedPickup.difficulty, 'classic');
+  assert.deepEqual(pausedPickup.oneUp, pickup.oneUp);
+  assert.equal(pausedPickup.presentation.oneUpTexture, 'one-up:classic');
+  await click('restart-button'); await checkFreshRun();
+  const restarted = await api('snapshot()');
+  assert.deepEqual([restarted.difficulty, restarted.oneUp, restarted.presentation.oneUpTexture], ['classic', null, null]);
+  await escape(); await click('exit-button'); await checkMenu();
+  await click('how-button'); await checkBattlePlan();
+  assert.equal(await evaluate('document.getElementById("how-to-play").innerText'), instructions, 'Both difficulties share the same guide');
+  await click('back-button');
+  await openPicker('classic'); await click('difficulty-modern'); await checkFreshRun();
+  assert.equal((await api('snapshot()')).difficulty, 'modern');
   assert.deepEqual(errors, [], 'No development browser exceptions');
   assert.deepEqual(failedRequests, [], 'No failed asset requests');
 
   const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
   // Hold scripts, then audio, so even a fast local load exercises both splash states.
-  const scripts = Promise.withResolvers(), audio = Promise.withResolvers();
+  const scripts = Promise.withResolvers();
+  let audio = Promise.withResolvers();
   production = createServer(async (req, res) => {
     try {
       const file = path.resolve(root, 'dist', '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
@@ -448,8 +657,8 @@ try {
   scripts.resolve();
   const loaded = 'Number(document.getElementById("load-bar")?.getAttribute("aria-valuenow"))';
   await wait(loaded + ' >= 70');
-  assert.ok(await evaluate(loaded + ' < 100 && document.getElementById("start-button").disabled'));
   await sleep(200);
+  assert.ok(await evaluate(loaded + ' < 100 && document.getElementById("start-button").disabled'), 'The loader waits for the remaining audio');
   await screenshot('splash');
   audio.resolve();
   await wait('document.getElementById("start-button") && !document.getElementById("start-button").disabled');
@@ -465,12 +674,43 @@ try {
   await evaluate('document.fonts.ready');
   await screenshot('how-to-play-production');
   await click('back-button');
-  await click('start-button'); await sleep(300);
+  await openPicker(); await click('difficulty-modern'); await sleep(300);
   assert.ok(await evaluate('document.getElementById("splash").hidden && !document.getElementById("field").inert'));
-  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Art: Remaster');
+  await checkField(); await checkHud(3);
   await screenshot('production');
-  await click('art-button'); assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Art: Original');
+  await escape();
+  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Remastered');
+  await click('art-button'); assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Classic');
   await click('effects-button'); assert.equal(await evaluate('document.getElementById("effects-button").getAttribute("aria-pressed")'), 'true');
+  await click('exit-button');
+  assert.ok(await evaluate('document.getElementById("graphics-classic").checked && document.getElementById("start-button").offsetWidth > 0'), 'Pause graphics selection carries back to the main menu');
+  const hasClassicSplash = 'performance.getEntriesByType("resource").some(r => r.name.endsWith("/Visual/splash.png"))';
+  assert.equal(await evaluate(hasClassicSplash), false, 'Normal launch does not fetch the original splash');
+  // Block audio again to inspect the classic loader before auto-start even on localhost.
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
+  audio = Promise.withResolvers();
+  await send('Page.navigate', { url: productionURL + '?classic' });
+  await wait('location.search === "?classic" && document.documentElement.classList.contains("classic-loading") && document.querySelector("#loading")?.offsetWidth > 0');
+  await wait(hasClassicSplash + ' && ' + loaded + ' >= 70');
+  assert.ok(await evaluate('document.getElementById("start-screen").hidden && document.getElementById("field").inert'));
+  await screenshot('classic-loader');
+  audio.resolve();
+  await wait('document.getElementById("splash").hidden && !document.getElementById("field").inert');
+  await checkField(); await checkHud(3);
+  assert.equal(await evaluate('document.getElementById("health-label").textContent'), 'Lives');
+  await escape();
+  assert.equal(await evaluate('document.getElementById("art-button").textContent'), 'Classic');
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#pause-screen button")).filter(b => b.offsetWidth).map(b => b.id)'),
+    ['resume-button', 'restart-button', 'exit-button', 'sound-button'], 'Direct Classic launch keeps only sound and run actions');
+  assert.ok(await evaluate('Array.from(document.querySelectorAll("#pause-screen .visual-setting")).every(row => !row.offsetWidth)'));
+  await screenshot('classic-pause');
+  await click('sound-button');
+  assert.equal(await evaluate('document.getElementById("sound-button").textContent'), 'Off');
+  await click('exit-button');
+  await wait('document.getElementById("start-button").offsetWidth > 0 && !document.documentElement.classList.contains("classic-loading")');
+  assert.ok(await evaluate('document.getElementById("graphics-classic").checked'));
+  await openPicker('classic'); await escape();
+  await send('Network.setCacheDisabled', { cacheDisabled: false });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await send('Page.navigate', { url: productionURL });
   await wait('document.getElementById("start-button") && !document.getElementById("start-button").disabled');
@@ -507,7 +747,7 @@ try {
   assert.ok(await evaluate(`${enlargedBob}.toDataURL() === ${bobCanvas}.toDataURL()`), 'Enlarged Bob matches gameplay preview');
   assert.deepEqual(errors, [], 'No production browser exceptions');
   assert.deepEqual(failedRequests, [], 'No failed production asset requests');
-  console.log(JSON.stringify({ result: 'pass', browser: browserVersion.product, checks: ['splash and main menu', 'battle plan sprites in both graphics modes', 'how to play and keyboard navigation', 'graphics selection', 'keyboard movement', 'jump', 'pause', 'blur and held-input reset', 'deflection and plane destruction', 'stomp', 'body damage', 'restart', 'natural spawning', 'art comparison preserves state and bounds', 'return sparks and expiry', 'reduced effects', 'restart effect cleanup', 'presentation pause', 'production load', 'production debug exclusion', 'production reference and animation'], snapshots: { returned, stomped, hit }, screenshots: output }, null, 2));
+  console.log(JSON.stringify({ result: 'pass', browser: browserVersion.product, checks: ['splash and main menu', 'battle plan sprites in both graphics modes', 'how to play and keyboard navigation', 'independent difficulty and graphics', 'Classic lives and 1UP artwork', 'classic loader and direct start', 'keyboard movement', 'jump', 'pause settings and exit', 'score and Grit HUD', 'sequential Grit recovery and pause', 'zero Grit, game over, retry and exit', 'blur and held-input reset', 'deflection and plane destruction', 'stomp', 'body damage', 'restart', 'natural spawning', 'art comparison preserves state and bounds', 'return sparks and expiry', 'reduced effects', 'restart effect cleanup', 'presentation pause', 'production load', 'production debug exclusion', 'production reference and animation'], snapshots: { returned, stomped, hit }, screenshots: output }, null, 2));
   await request('Browser.close').catch(() => {});
 } finally {
   socket?.close();

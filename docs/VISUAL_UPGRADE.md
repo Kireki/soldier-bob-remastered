@@ -4,7 +4,7 @@ Status: updated and verified for art-direction review on 2026-12-22. This is the
 
 ## Play and compare
 
-Run `npm run dev`, then open the printed Local URL. The menu defaults to **Remastered** graphics. Select **Classic** to start with the original artwork. **Art: Remaster / Original** switches the scene during the same run, preserving every simulation value. **Art reference** opens `/art-review.html`, which is also included in the production build.
+Run `npm run dev`, then open the printed Local URL. The title screen defaults to **Remastered** graphics. Select **Classic** for the original artwork. Press **Start** to open the [difficulty picker](visual-upgrade/reference/difficulty.png). Choosing either mode begins the run. **Back** or **Esc** returns to the title screen. Press **Esc** and use **Graphics** to switch artwork while the field is paused. Open `/art-review.html` directly for the side-by-side artwork reference.
 
 ![Remastered playable slice](visual-upgrade/reference/remaster.png)
 
@@ -12,13 +12,15 @@ Run `npm run dev`, then open the printed Local URL. The menu defaults to **Remas
 
 ## Loading screen and main menu
 
-The initial HTML includes the splash styles, pixel landscape, title and Bob’s seven-frame march. Bob walks along the bar as Phaser loads each file. With reduced motion enabled, Bob stands still above the bar. When Phaser renders the first frame, the menu replaces the bar while the title and landscape stay in place.
+The initial HTML includes the splash styles, pixel landscape, title and Bob’s seven-frame march. On fast connections, Bob crosses the bar over 1.2 seconds and the full bar stays visible for another 150 ms. Time spent loading the game counts toward that minimum. The bar never runs ahead of the assets, and the menu waits for the first game frame. Reduced motion keeps Bob still and skips the minimum display time.
 
-[Loading screen](visual-upgrade/reference/loading.png) · [How to play](visual-upgrade/reference/how-to-play.png)
+On narrow screens the landscape crops from the left to preserve the proportions of the trees and sun. The `?classic` shortcut loads the Unity splash with its own progress bar and enters gameplay with Classic graphics and rules. Only that shortcut requests the original splash. Its [compact pause menu](visual-upgrade/reference/classic-pause.png) keeps Sound and the three run actions. Both difficulties retain all pause settings on a normal launch.
+
+[Loading screen](visual-upgrade/reference/loading.png) · [Classic loader](visual-upgrade/reference/classic-loader.png) · [How to play with Remastered graphics](visual-upgrade/reference/how-to-play.png) · [How to play with Classic graphics](visual-upgrade/reference/classic-guide.png)
 
 ![Main menu with both graphics options showing Bob’s idle pose](visual-upgrade/reference/menu.png)
 
-The battle plan borrows the circled targets and arrows from the original Unity instructions. It shows the selected artwork for each maneuver. The keyboard controls sit above the field and the three diagrams stack on narrow screens.
+The battle plan borrows the circled targets and arrows from the original Unity instructions. It shows the selected artwork for each maneuver. Both difficulties share the same instructions, including Grit recovery and the Classic-only 1UP. The keyboard controls sit above the field and the three diagrams stack on narrow screens.
 
 ## Visual standard
 
@@ -57,13 +59,15 @@ Small characters use finer accents to remain readable at their roughly 41-pixel 
 
 The peach sky is banded, with a pale sun and block clouds. Two low-contrast mountain layers, distant trees and a small outpost establish depth behind the action. These layers stay fixed with the original fixed camera. Warm soil strata, small stones, roots and the highlighted landing line clarify the two shores. Blue water animates through eight frames at six frames/second, below the traversable surfaces.
 
-The HUD uses dark equipment plates, cream score digits, an olive accent and warm controls. It remains separate from the playfield, with score labels above the action rather than across the helmet contact point.
+The HUD shows three portraits on the left and the score on the right. Each portrait matches the selected graphics. Classic uses expendable lives and a [1UP helmet on the opposite bank](visual-upgrade/reference/one-up.png). In Modern, [the next empty Grit badge fills from the bottom up](visual-upgrade/reference/grit.png) over 10 seconds. Taking another hit preserves the current progress. Pausing freezes the fill.
+
+The [pause menu](visual-upgrade/reference/pause.png) groups graphics, effects and sound settings alongside Resume, Restart and Exit to menu. The [game-over screen](visual-upgrade/reference/game-over.png) shows the final score when Bob runs out of Grit or lives. Retry starts a fresh run and both exits return directly to the main menu.
 
 ## Motion, sound and impact feedback
 
 - Jumping emits short takeoff dust. Landing emits dust, a 100 ms compression/recovery and a quiet, lower-pitched original squash sound.
 - Helmet contact emits a 260 ms cream/gold/olive spark burst, a short helmet tint and `RETURN +100`. The original metal sound plays slightly faster and louder than ordinary contact. With full effects the rocket tumbles at 2.5 turns per second until impact or despawn. The original Unity prefab allowed rotation without specifying a spin rate, so this is a visual approximation. The reflected velocity, collision path and scoring stay unchanged.
-- Stomps flatten Gumbo at the position of his soles, with dust and the lower-pitched original squash sound. Both flattened poses reach the bottom of their texture. Body damage emits warm fragments and now plays the original impact sound as well as the respawn message.
+- Stomps flatten Gumbo at the position of his soles, with dust and the lower-pitched original squash sound. Both flattened poses reach the bottom of their texture. Body damage emits warm fragments and plays the original impact sound.
 - A rocket impact lasts 0.45 seconds. Aircraft destruction adds six bursts of different sizes across the hull, engines, nose and tail. The last flight pose fades under the fire over 0.16 seconds. The bursts mirror with the aircraft and clear within 0.74 seconds. They add no collisions or points.
 - A fatal aircraft hit plays the original explosion sample once at a lower pitch. Open **Art reference**, scroll to **Explosions** and choose **Replay both** to compare the two effects at gameplay scale.
 - Protection has a visible pale outline; full effects additionally fade Bob at a slower cadence than the previous core. This is presentation only and does not change invulnerability timing.
@@ -86,10 +90,11 @@ The reference page shows all five actors at gameplay size, Bob on the effective 
 
 | Check | Result |
 | --- | --- |
-| Simulation regressions | All 30 tests pass, including frame-rate independence, collision priorities, scoring, gap traversal and the two-minute bounded-state run. |
+| Simulation regressions | All 42 tests pass, including frame-rate independence, collision priorities, scoring, gap traversal and the two-minute bounded-state run. |
 | TypeScript / production build | Pass. Game and reference are separate entry pages sharing the artwork module. The existing Phaser chunk-size advisory remains. |
 | Loading screen | The production browser check holds back scripts to verify the initial splash, then delays audio to check progress and Start availability. A separate failure check verified that a missing texture offers a retry and missing audio still allows play. |
 | Chrome | 159.0.8154.113: keyboard movement/jump, pause/resume, focus loss, held-input clearing, restart and natural spawns pass. |
+| Run lifecycle | Chrome checked mode selection, Classic pickups, direct launch, sequential Grit recovery, uninterrupted progress on damage, game over at zero, the final score, Retry, Restart, both exits, the pause settings and their explanations. |
 | Core outcomes | Helmet return plus plane destruction = 900; stomp = 50; body impact = one hit and no return. |
 | Artwork switch | Exact simulation state and Bob's display bounds match across original → remaster switching; inspected the paired captures for actor alignment. |
 | March and turning | The march shifts one pixel each way through the center. Idle and jump frames stay centered. All ten poses keep the helmet level and symmetric, side margins clear and the body inset by two pixels. Every grounded pose has a planted sole. |
@@ -108,4 +113,4 @@ Commands: `npm test`, `npm run build`, then `npm run test:browser` with the deve
 
 Phaser uses one texture per WebGL batch. The previous multi-texture shader dropped parts of rotated rockets in Chrome with SwiftShader. Single-texture batches kept the complete rocket visible across the sampled flight path. This can increase draw calls when the scene switches textures.
 
-The slice has been visually inspected in Chrome. Human judgment of the final art direction, movement feel and dense combat readability is still needed. Firefox, Safari, hardware performance, full lives/game over, remaining artwork, persistent settings, final balance and mobile remain in their roadmap stages. No site has been published.
+The slice has been visually inspected in Chrome. Human judgment of the final art direction, movement feel and dense combat readability is still needed. Firefox, Safari, hardware performance, remaining artwork, persistent settings, final balance and mobile remain in their roadmap stages. No site has been published.

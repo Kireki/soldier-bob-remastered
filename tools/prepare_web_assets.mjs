@@ -2,6 +2,27 @@ import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { crc32, deflateSync, inflateSync } from 'node:zlib';
+
+// The verified splash stores raw deflate blocks. Repack its contiguous IDAT stream
+// without changing the filtered scanlines or any other PNG chunks.
+function compressSplash(png) {
+  const blocks = [];
+  let start, end;
+  for (let pos = 8; pos < png.length; pos += png.readUInt32BE(pos) + 12) {
+    if (png.toString('ascii', pos + 4, pos + 8) !== 'IDAT') continue;
+    start ??= pos;
+    end = pos + png.readUInt32BE(pos) + 12;
+    blocks.push(png.subarray(pos + 8, end - 4));
+  }
+  const data = deflateSync(inflateSync(Buffer.concat(blocks)), { level: 9 });
+  const chunk = Buffer.alloc(data.length + 12);
+  chunk.writeUInt32BE(data.length);
+  chunk.write('IDAT', 4);
+  data.copy(chunk, 8);
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4);
+  return Buffer.concat([png.subarray(0, start), chunk, png.subarray(end)]);
+}
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const scene = JSON.parse(await readFile(path.join(root, 'docs/baseline/scene.json'), 'utf8'));
@@ -11,7 +32,8 @@ const objects = new Map(level.objects.map(o => [o.id, o]));
 const generatedAssets = path.join(root, 'web/public/assets');
 await rm(generatedAssets, { recursive: true, force: true });
 const referenceFiles = new Map(scene.serialized_files.map(file => [file.source, file]));
-const gameplayReferences = new Set(['baseline/Assets/Visual/ICON.png']);
+const classicSplash = 'baseline/Assets/Visual/splash.png';
+const gameplayReferences = new Set(['baseline/Assets/Visual/ICON.png', classicSplash]);
 const queue = ['baseline/Assets/1level.unity'];
 while (queue.length) {
   const source = queue.pop();
@@ -35,9 +57,10 @@ for (const asset of inventory.assets) {
   destinations.add(dest);
   const bytes = await readFile(path.join(root, asset.path));
   if (createHash('sha256').update(bytes).digest('hex') !== asset.sha256) throw new Error('Baseline media changed: ' + asset.path);
-  await writeFile(dest, bytes);
+  await writeFile(dest, asset.path === classicSplash ? compressSplash(bytes) : bytes);
   media[key] = '/assets/' + webPath;
-  if (asset.category !== 'png') continue;
+  // Only the ?classic page background needs the splash. Phaser preloads every texture.
+  if (asset.category !== 'png' || asset.path === classicSplash) continue;
   const sprites = {};
   for (const frame of asset.sprites ?? []) {
     const cached = asset.import_cache.objects.find(o => o.id === frame.id).data;

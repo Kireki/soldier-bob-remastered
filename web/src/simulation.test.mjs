@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Simulation, FixedClock, STEP, boxPolygon, reflect } from './simulation.ts';
+import { Simulation, FixedClock, MAX_GRIT, GRIT_RECOVERY_SECONDS, STEP, boxPolygon, reflect } from './simulation.ts';
 const config = JSON.parse(readFileSync(new URL('./generated/baseline.json', import.meta.url))).config;
-function fresh() { const s = new Simulation(config); s.spawning = false; s.enemies = []; return s; }
+function fresh(difficulty, seed) { const s = new Simulation(config, seed, difficulty); s.spawning = false; s.enemies = []; return s; }
 function advance(s, seconds, move = 0, jump = false) {
   for (let i = 0; i < Math.round(seconds / STEP); i++) { s.step(STEP, { move, jump: jump && i === 0 }); s.drainEvents(); }
 }
-function settled() { const s = fresh(); advance(s, 0.5); assert.equal(s.player.grounded, true); return s; }
+function settled(difficulty) { const s = fresh(difficulty); advance(s, 0.5); assert.equal(s.player.grounded, true); return s; }
 
 test('running and coasting follow the saved Unity force, axis and drag settings', () => {
   const s = settled();
@@ -105,13 +105,16 @@ test('convex terrain handles reversed winding and bodies inside it', () => {
   assert.ok(boxPolygon({ ...body, y: -0.2 }, polygon).depth >= 0.69);
 });
 test('helmet return destroys a plane and awards each score once', () => {
-  const s = settled(); s.addPlane(s.player.x, 8, 0); s.addRocket(s.player.x, 1, 0, -18);
-  advance(s, 2); assert.equal(s.returns, 1); assert.equal(s.destroyedPlanes, 1); assert.equal(s.score, 900); assert.equal(s.hits, 0);
+  for (const mode of ['classic', 'modern']) {
+    const s = settled(mode); s.addPlane(s.player.x, 8, 0); s.addRocket(s.player.x, 1, 0, -18);
+    advance(s, 2); assert.equal(s.returns, 1); assert.equal(s.destroyedPlanes, 1); assert.equal(s.score, 900); assert.equal(s.hits, 0);
+  }
 });
 test('the same rocket can only earn its return bonus once', () => {
   const s = settled(); const rocket = s.addRocket(s.player.x, s.player.y + 3.3, 0, -12);
   for (let i = 0; i < 4; i++) {
-    Object.assign(rocket, { x: s.player.x, y: s.player.y + 3.3, vx: 0, vy: -12 }); advance(s, 0.05);
+    Object.assign(rocket, { x: s.player.x, y: s.player.y + 3.3, vx: 0, vy: -12 }); advance(s, 0.075);
+    assert.ok(rocket.vy > 0);
   }
   assert.equal(s.score, 100); assert.equal(s.returns, 1); assert.equal(s.hits, 0);
 });
@@ -120,14 +123,213 @@ test('side body impact damages Bob rather than counting a return', () => {
   advance(s, 0.2); assert.equal(s.hits, 1); assert.equal(s.returns, 0); assert.equal(s.score, 0);
   assert.equal(s.hitPlayer(), false);
 });
+test('Modern waits for the red nose to touch Bob and ignores the trailing rocket body', () => {
+  for (const mode of ['modern', 'classic']) {
+    const s = settled(mode);
+    s.addRocket(s.player.x - 2.6, s.player.y - 0.4, 18, 0);
+    advance(s, STEP);
+    assert.equal(s.hits, mode === 'modern' ? 0 : 1);
+    advance(s, 0.1);
+    assert.equal(s.hits, 1);
+  }
+  const s = settled('modern');
+  s.addRocket(s.player.x, s.player.y - 0.4, 18, 0);
+  advance(s, 0.1);
+  assert.equal(s.hits, 0);
+});
+test('a nearby rocket explosion clears troops but hurts Bob only in Classic', () => {
+  for (const mode of ['modern', 'classic']) {
+    const s = settled(mode);
+    const troop = s.addEnemy(s.player.x + 2.5, -6.75);
+    s.addRocket(s.player.x + 1.4, s.player.y + 2.5, 0, -12);
+    advance(s, 0.3);
+    assert.equal(s.rockets.length, 0); assert.equal(troop.alive, false);
+    assert.equal(s.hits, mode === 'modern' ? 0 : 1);
+  }
+});
 test('downward stomp takes priority over overlapping enemy body damage', () => {
   const s = fresh(); Object.assign(s.player, { y: -3, vy: -10 }); s.addEnemy(s.player.x + 0.1, -6.75);
   advance(s, 0.4); assert.equal(s.stomps, 1); assert.equal(s.score, 50); assert.equal(s.hits, 0); assert.ok(s.player.vy > 0);
   advance(s, 1); assert.equal(s.score, 50);
 });
-test('enemy side contact triggers one practice hit', () => {
+test('enemy side contact costs one Grit', () => {
   const s = settled(); s.addEnemy(s.player.x + 0.9, -6.75); advance(s, STEP);
-  assert.equal(s.stomps, 0); assert.equal(s.hits, 1);
+  assert.equal(s.stomps, 0); assert.equal(s.hits, 1); assert.equal(s.grit, 2);
+});
+test('Classic offers one delayed 1UP on the opposite bank at ground level and cannot regenerate passively', () => {
+  const s = fresh('classic', 0);
+  advance(s, 15);
+  assert.equal(s.oneUp, null); assert.equal(s.oneUpReadyAt, 0);
+  assert.ok(s.hitPlayer());
+  assert.equal(s.gritReadyAt, 0); assert.equal(s.grit, 2);
+  assert.ok(s.oneUpReadyAt >= s.time + 8 && s.oneUpReadyAt <= s.time + 14);
+  advance(s, 7.9);
+  assert.equal(s.oneUp, null);
+  advance(s, 6.2);
+  const item = s.oneUp;
+  assert.ok(item.x > 24 && item.x < 38);
+  assert.ok(Math.abs(item.y + 6.302) < 0.01);
+  assert.ok(s.hitPlayer());
+  advance(s, 20);
+  assert.equal(s.grit, 1); assert.equal(s.oneUp, item);
+  assert.ok(item.age >= 20); assert.equal(s.oneUpReadyAt, 0);
+  s.player.x = item.x;
+  advance(s, STEP);
+  assert.equal(s.grit, 2); assert.equal(s.oneUp, null);
+  assert.ok(s.oneUpReadyAt >= s.time + 8 && s.oneUpReadyAt <= s.time + 14);
+  advance(s, 14.1);
+  assert.ok(s.oneUp.x > -8 && s.oneUp.x < 8);
+  assert.ok(Math.abs(s.oneUp.y + 6.302) < 0.01);
+  s.player.x = s.oneUp.x;
+  advance(s, STEP);
+  assert.equal(s.grit, MAX_GRIT); assert.equal(s.oneUp, null);
+  advance(s, 15);
+  assert.equal(s.oneUp, null); assert.equal(s.oneUpReadyAt, 0);
+});
+test('a last life shortens the pending delay without postponing an imminent 1UP', () => {
+  for (const imminent of [true, false]) {
+    const s = fresh('classic');
+    s.hitPlayer();
+    const original = s.oneUpReadyAt;
+    advance(s, imminent ? original - 1 : 2.5);
+    assert.ok(s.hitPlayer());
+    if (imminent) assert.equal(s.oneUpReadyAt, original);
+    else {
+      assert.ok(s.oneUpReadyAt >= s.time + 3 && s.oneUpReadyAt <= s.time + 6);
+      assert.ok(s.oneUpReadyAt < original);
+    }
+    advance(s, 6.1);
+    assert.ok(s.oneUp); assert.ok(s.hitPlayer());
+    assert.ok(s.gameOver); assert.equal(s.oneUp, null); assert.equal(s.oneUpReadyAt, 0);
+    s.reset();
+    assert.equal(s.difficulty, 'classic'); assert.equal(s.grit, 3);
+  }
+});
+test('difficulty changes clear pending timers and pickups, with Modern as the default', () => {
+  const s = fresh();
+  assert.equal(s.difficulty, 'modern');
+  s.hitPlayer();
+  assert.equal(s.oneUpReadyAt, 0); assert.equal(s.gritReadyAt, 10);
+  s.reset('classic'); s.spawning = false; s.enemies = [];
+  assert.equal(s.gritReadyAt, 0);
+  s.hitPlayer(); advance(s, 15);
+  assert.ok(s.oneUp);
+  s.reset('modern');
+  assert.equal(s.oneUp, null); assert.equal(s.oneUpReadyAt, 0);
+  assert.equal(s.grit, 3); assert.equal(s.gritReadyAt, 0);
+});
+test('seeded pickup positions and times vary independently of plane directions', () => {
+  function run(pickupSeed) {
+    const s = fresh('classic', 12345);
+    s.reset('classic', pickupSeed); s.spawning = false; s.enemies = [];
+    s.hitPlayer();
+    const delay = s.oneUpReadyAt;
+    advance(s, 15);
+    const x = s.oneUp.x;
+    s.spawning = true;
+    advance(s, STEP * 3);
+    return { delay, x, directions: s.planes.map(p => p.facing) };
+  }
+  const a = run(12345), b = run(98765);
+  assert.deepEqual(a, run(12345));
+  assert.notEqual(a.x, b.x); assert.notEqual(a.delay, b.delay);
+  assert.equal(a.directions.length, 3); assert.deepEqual(a.directions, b.directions);
+});
+test('Grit recharges one point at a time without restarting the timer on damage', () => {
+  const s = fresh();
+  assert.equal(MAX_GRIT, 3); assert.equal(GRIT_RECOVERY_SECONDS, 10);
+  assert.equal(s.grit, MAX_GRIT); assert.equal(s.gritReadyAt, 0);
+  assert.ok(s.hitPlayer());
+  assert.equal(s.gritReadyAt, 10);
+  advance(s, 3);
+  assert.ok(s.hitPlayer());
+  assert.equal(s.gritReadyAt, 10);
+  advance(s, 7 - STEP);
+  assert.equal(s.grit, 1);
+  advance(s, STEP);
+  assert.equal(s.grit, 2); assert.equal(s.gritReadyAt, 20);
+  advance(s, 10 - STEP);
+  assert.equal(s.grit, 2);
+  advance(s, STEP);
+  assert.equal(s.grit, MAX_GRIT); assert.equal(s.gritReadyAt, 0);
+  advance(s, 3);
+  assert.ok(s.hitPlayer());
+  assert.equal(s.gritReadyAt, s.time + 10, 'full Grit banks no extra recovery time');
+  s.reset();
+  assert.equal(s.grit, MAX_GRIT); assert.equal(s.gritReadyAt, 0);
+});
+test('Grit returns before a new hit on the exact recovery tick', () => {
+  const s = fresh();
+  assert.ok(s.hitPlayer()); advance(s, 3); assert.ok(s.hitPlayer());
+  advance(s, 7 - STEP);
+  assert.equal(s.grit, 1);
+  Object.assign(s.player, { x: 15, y: -11 });
+  advance(s, STEP);
+  assert.equal(s.hits, 3); assert.equal(s.grit, 1); assert.equal(s.gameOver, false);
+  assert.ok(s.player.respawnAt > s.time);
+  assert.equal(s.gritReadyAt, 20);
+  advance(s, 10);
+  assert.equal(s.grit, 2); assert.equal(s.gritReadyAt, 30);
+  assert.ok(s.hitPlayer());
+  assert.equal(s.hits, 4); assert.equal(s.grit, 1); assert.equal(s.gameOver, false);
+  assert.equal(s.gritReadyAt, 30);
+});
+test('running out of Grit stops recovery and freezes the run until reset', () => {
+  const s = settled();
+  const firstDue = s.time + GRIT_RECOVERY_SECONDS;
+  for (const grit of [2, 1]) {
+    assert.ok(s.hitPlayer());
+    assert.equal(s.player.respawnAt, s.time + 0.4);
+    assert.equal(s.hitPlayer(), false, 'already respawning');
+    advance(s, 0.45);
+    assert.equal(s.player.respawnAt, 0);
+    assert.ok(s.player.protectedUntil > s.time + 1.9);
+    assert.equal(s.hitPlayer(), false, 'protected on respawn');
+    assert.equal(s.grit, grit);
+    assert.equal(s.gritReadyAt, firstDue);
+    assert.equal(s.gameOver, false);
+    advance(s, 2);
+  }
+  const plane = s.addPlane(4, 8);
+  s.score = 450;
+  assert.ok(s.hitPlayer());
+  assert.equal(s.grit, 0); assert.equal(s.gameOver, true);
+  assert.equal(s.gritReadyAt, 0);
+  assert.equal(s.player.respawnAt, 0);
+  assert.deepEqual(s.drainEvents().map(event => event.type), ['hit']);
+  const finalTime = s.time;
+  s.spawning = true;
+  assert.equal(s.hitPlayer(), false);
+  assert.equal(s.destroyPlane(plane), false);
+  advance(s, 10, 1, true);
+  assert.equal(s.grit, 0); assert.equal(s.gameOver, true);
+  assert.equal(s.time, finalTime); assert.equal(s.score, 450);
+  assert.equal(plane.age, 0); assert.equal(s.planes.length, 1);
+  assert.equal(s.rockets.length, 0); assert.equal(s.enemies.length, 0);
+  assert.equal(s.hits, 3);
+  s.reset();
+  assert.equal(s.grit, MAX_GRIT); assert.equal(s.gameOver, false);
+  assert.equal(s.gritReadyAt, 0); assert.equal(s.hits, 0);
+  assert.equal(s.score, 0); assert.equal(s.time, 0);
+  assert.equal(s.player.protectedUntil, 0); assert.equal(s.player.respawnAt, 0);
+  advance(s, STEP); assert.equal(s.time, STEP);
+});
+test('the pit, a troop and a rocket can each deplete Grit before a shot scores', () => {
+  for (const hazard of ['pit', 'troop', 'rocket']) {
+    const s = settled();
+    for (let i = 0; i < 2; i++) { assert.ok(s.hitPlayer()); advance(s, 2.5); }
+    if (hazard === 'pit') Object.assign(s.player, { x: 15, y: -11 });
+    if (hazard === 'troop') s.addEnemy(s.player.x + 0.9, -6.75);
+    if (hazard === 'rocket') s.addRocket(s.player.x - 2.2, s.player.y - 0.4, 18, 0);
+    const plane = s.addPlane(8, 8, 0);
+    const { x, y } = s.planeBox(plane);
+    s.artillery.push({ id: 1000, x, y, vx: 0, vy: 25, age: 0, alive: true, facing: 1 });
+    s.step(STEP, { move: 0, jump: false });
+    assert.ok(s.gameOver, hazard);
+    assert.equal(s.grit, 0); assert.equal(s.score, 0);
+    assert.equal(plane.health, 3);
+    assert.equal(s.drainEvents().filter(e => e.type === 'hit').length, 1);
+  }
 });
 test('destroyed aircraft cannot score or spawn again', () => {
   const s = fresh(); s.spawning = true; const p = s.addPlane(0, 12, 1);
@@ -136,12 +338,26 @@ test('destroyed aircraft cannot score or spawn again', () => {
   advance(s, 1.5); assert.equal(s.score, 800); assert.equal(s.rockets.length, 0); assert.equal(s.enemies.length, 0);
 });
 test('artillery damages the struck plane, once per shot, through three health', () => {
-  const s = settled(); const struck = s.addPlane(8, 8, 0); const other = s.addPlane(0, 14, 0);
+  const s = settled('classic'); const struck = s.addPlane(8, 8, 0); const other = s.addPlane(0, 14, 0);
   for (let i = 0; i < 3; i++) {
     s.artillery.push({ id: 1000 + i, x: 0, y: 6, vx: 0, vy: 25, age: 0, alive: true, facing: 1 }); advance(s, 0.1);
     assert.equal(other.health, 3);
   }
   assert.equal(struck.health, 0); assert.equal(s.destroyedPlanes, 1); assert.equal(s.score, 1100);
+});
+test('Modern permits one plane at a time while Classic keeps the five-second schedule', () => {
+  for (const mode of ['modern', 'classic']) {
+    const s = fresh(mode); s.spawning = true; s.player.respawnAt = Infinity;
+    advance(s, 2.1);
+    const first = s.planes[0]; first.nextRocket = Infinity;
+    advance(s, 4.8);
+    assert.equal(s.planes.length, 1);
+    advance(s, 0.2);
+    assert.equal(s.planes.length, mode === 'modern' ? 1 : 2);
+    s.destroyPlane(first);
+    advance(s, STEP);
+    assert.equal(s.planes.length, 1); assert.notEqual(s.planes[0].id, first.id);
+  }
 });
 test('aircraft wait for a safe drop while keeping the rocket schedule', () => {
   const s = fresh(); s.spawning = true;
@@ -200,7 +416,7 @@ test('troops can walk off both lips of either turret without a single reversal',
   }
 });
 test('full banks skip reinforcements independently and refill after a troop is lost', () => {
-  const s = fresh(); s.spawning = true; s.player.respawnAt = Infinity;
+  const s = fresh('classic'); s.spawning = true; s.player.respawnAt = Infinity;
   const run = seconds => {
     for (let tick = 0; tick < seconds / STEP; tick++) {
       advance(s, STEP);
@@ -329,10 +545,12 @@ test('landing on a turret, hitting its sides or clipping a corner cannot fire it
     }
   }
 });
-test('a two-minute practice run keeps entities bounded and state finite', () => {
-  const s = fresh(); s.spawning = true;
+for (const mode of ['classic', 'modern']) test(`a two-minute ${mode} run keeps entities bounded and state finite`, () => {
+  // Keep the unattended player in play for the entire stress test.
+  const s = fresh(mode); s.spawning = true; s.player.protectedUntil = 121;
   advance(s, 120);
-  assert.ok(s.planes.length <= 5); assert.ok(s.enemies.length <= 8); assert.ok(s.rockets.length <= 24);
+  assert.ok(Math.abs(s.time - 120) < 1e-6);
+  assert.ok(s.planes.length <= (mode === 'modern' ? 1 : 5)); assert.ok(s.enemies.length <= 8); assert.ok(s.rockets.length <= 24);
   for (const number of [s.player.x, s.player.y, s.player.vx, s.player.vy, s.score]) assert.ok(Number.isFinite(number));
-  assert.ok(s.hits > 0 || s.returns > 0);
+  assert.ok(s.returns > 0);
 });

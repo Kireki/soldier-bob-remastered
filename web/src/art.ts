@@ -383,6 +383,52 @@ export function turret(frame = 0) {
   return d.canvas;
 }
 
+// A field medic's helmet and a chamfered nameplate, drawn at half display size.
+export function oneUp(upgraded: boolean) {
+  const { canvas, rect: r } = painter(24, 20);
+  const ink = upgraded ? P.ink : '#000000';
+  const olive = upgraded ? P.olive : '#566f35';
+  const shadow = upgraded ? P.oliveDark : '#2c412b';
+  const trim = upgraded ? P.gold : '#ffcc33';
+  const widths = upgraded ? [8, 14, 16, 18, 18, 20, 20] : [8, 14, 16, 18, 18, 18, 18];
+  widths.forEach((width, y) => {
+    const x = (24 - width) / 2;
+    r(x, y, width, 1, ink);
+    if (!y) return;
+    r(x + 1, y, width - 2, 1, shadow);
+    const edge = upgraded ? x + 3 : y + 6;
+    r(edge, y, 23 - x - edge, 1, olive);
+  });
+  if (upgraded) {
+    r(7, 1, 3, 1, P.oliveLight); r(6, 2, 2, 1, P.oliveLight);
+  }
+  const cross = upgraded ? P.cream : '#ffffff';
+  r(11, 1, 2, 6, cross); r(9, 3, 6, 2, cross);
+  r(1, 7, 22, 3, ink); r(2, 8, 20, 1, trim);
+  r(0, 10, 24, 9, ink); r(1, 19, 22, 1, ink);
+  if (upgraded) {
+    r(3, 8, 4, 1, P.cream); r(18, 8, 3, 1, P.bandLight);
+    r(1, 10, 1, 8, P.steel); r(22, 10, 1, 8, P.dark);
+  }
+
+  // Keep the text legible even when the game font hasn't loaded.
+  const lettering = [
+    '  ##   ##  ## ##### ',
+    ' ###   ##  ## ##  ##',
+    '####   ##  ## ##  ##',
+    '  ##   ##  ## ##### ',
+    '  ##   ##  ## ##    ',
+    '  ##   ##  ## ##    ',
+    '######  ####  ##    ',
+  ];
+  lettering.forEach((line, y) => {
+    for (let x = 0; x < line.length; x++) {
+      if (line[x] === '#') r(x + 2, y + 11, 1, 1, upgraded && x > 5 ? P.cream : trim);
+    }
+  });
+  return canvas;
+}
+
 export const EXPLOSION_FRAMES = 10;
 
 export function explosion(frame = 0) {
