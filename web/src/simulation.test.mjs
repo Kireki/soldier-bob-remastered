@@ -143,12 +143,135 @@ test('artillery damages the struck plane, once per shot, through three health', 
   }
   assert.equal(struck.health, 0); assert.equal(s.destroyedPlanes, 1); assert.equal(s.score, 1100);
 });
-test('aircraft schedules start with enemy drops then rocket launches', () => {
+test('aircraft wait for a safe drop while keeping the rocket schedule', () => {
   const s = fresh(); s.spawning = true;
   advance(s, 1.9); assert.equal(s.planes.length, 0);
   advance(s, 0.12); assert.equal(s.planes.length, 1);
-  advance(s, 1); assert.equal(s.enemies.length, 1); assert.equal(s.rockets.length, 0);
-  advance(s, 1); assert.ok(s.rockets.length >= 1);
+  advance(s, 1); assert.equal(s.enemies.length, 0, 'First drop would be over the outer wall');
+  advance(s, 0.95); assert.equal(s.rockets.length, 0);
+  advance(s, 0.05); assert.equal(s.rockets.length, 1);
+});
+test('each complete pass releases a troop onto each bank without clipping a turret', () => {
+  for (const facing of [-1, 1]) {
+    const s = fresh(), spawn = facing > 0 ? config.leftSpawn : config.rightSpawn;
+    s.spawning = true; s.player.respawnAt = Infinity;
+    const plane = s.addPlane(spawn.x, spawn.y, facing);
+    plane.nextRocket = Infinity;
+    const drops = [], landed = new Set();
+    const turrets = config.terrain.filter(p => p.kind === 'turret');
+    for (let tick = 0; tick < 16 / STEP; tick++) {
+      // Isolate this flight from subsequent planes and player combat.
+      s.planes = s.planes.filter(p => p === plane);
+      advance(s, STEP);
+      for (const e of s.enemies) {
+        if (e.age === 0) {
+          assert.ok(Math.abs(e.x - plane.x - facing * 2.8377) < 1e-6);
+          drops.push(e.x < 15 ? 'left' : 'right');
+        } else if (!landed.has(e.id)) {
+          const box = { ...e, halfX: 0.55, halfY: 0.45 };
+          for (const part of turrets) assert.equal(boxPolygon(box, part.points), null);
+          if (e.vy === 0) {
+            assert.ok(Math.abs(e.y + 6.752) < 0.001, 'First support is flat ground');
+            landed.add(e.id);
+          }
+        }
+      }
+    }
+    assert.deepEqual(drops, facing > 0 ? ['left', 'right'] : ['right', 'left']);
+    assert.equal(landed.size, 2);
+    assert.equal(s.enemies.length, 2);
+  }
+});
+test('troops can walk off both lips of either turret without a single reversal', () => {
+  for (const turret of config.turrets) for (const facing of [-1, 1]) {
+    const s = fresh(); s.player.respawnAt = Infinity;
+    const e = s.addEnemy(turret.x, 1);
+    e.facing = facing;
+    let stoodOnTop = false;
+    for (let tick = 0; tick < 1.8 / STEP; tick++) {
+      advance(s, STEP);
+      if (e.vy === 0 && e.y > -1) stoodOnTop = true;
+      assert.equal(e.facing, facing);
+      assert.equal(e.vx, facing * 2);
+    }
+    assert.ok(stoodOnTop);
+    assert.ok(Math.abs(e.y + 6.752) < 0.001);
+    assert.equal(s.score, 0);
+  }
+});
+test('full banks skip reinforcements independently and refill after a troop is lost', () => {
+  const s = fresh(); s.spawning = true; s.player.respawnAt = Infinity;
+  const run = seconds => {
+    for (let tick = 0; tick < seconds / STEP; tick++) {
+      advance(s, STEP);
+      s.rockets = []; // Let every plane complete its flight.
+      assert.ok(s.enemies.length <= 8);
+    }
+  };
+  const counts = () => [s.enemies.filter(e => e.x < 15).length, s.enemies.filter(e => e.x > 15).length];
+  run(35);
+  assert.deepEqual(counts(), [4, 4]);
+  s.enemies.find(e => e.x < 15).alive = false;
+  run(15);
+  assert.deepEqual(counts(), [4, 4]);
+});
+test('troops turn before both curved shores and keep patrolling between the pit and walls', () => {
+  const s = fresh(); s.player.respawnAt = Infinity;
+  const left = s.addEnemy(7, -6.75), right = s.addEnemy(24, -6.75);
+  left.facing = 1;
+  const turns = [[], []];
+  for (let tick = 0; tick < 18 / STEP; tick++) {
+    const previous = [left.facing, right.facing];
+    advance(s, STEP);
+    for (const [i, e] of [left, right].entries()) {
+      if (previous[i] !== e.facing) turns[i].push(e.x);
+      assert.ok(Math.abs(e.y + 6.752) < 0.001);
+    }
+  }
+  assert.equal(s.enemies.length, 2);
+  assert.equal(turns[0].length, 3); assert.equal(turns[1].length, 3);
+  for (const i of [0, 2]) {
+    assert.ok(turns[0][i] > 8.2 && turns[0][i] < 8.5);
+    assert.ok(turns[1][i] > 23.2 && turns[1][i] < 23.5);
+  }
+});
+test('aircraft rockets scale velocity with launch distance and never retarget', () => {
+  for (const [x, facing] of [[-2, 1], [38, -1]]) {
+    const s = settled();
+    s.spawning = true;
+    const plane = s.addPlane(x, config.leftSpawn.y, facing);
+    plane.nextRocket = STEP;
+    advance(s, STEP);
+    const rocket = s.rockets[0];
+    const dx = s.player.x - (plane.x + facing * 2.8377);
+    const dy = s.player.y - 2 - (plane.y - 2.2107);
+    // seekPlayer.js applies force once, over the original 20 ms physics tick.
+    const scale = 6.97 * 5 * 0.02 / 0.9;
+    assert.ok(Math.abs(rocket.vx - dx * scale) < 1e-8);
+    assert.ok(Math.abs(rocket.vy - dy * scale) < 1e-8);
+    const { vx, vy } = rocket;
+    advance(s, 0.3, 1, true);
+    assert.ok(rocket.alive);
+    assert.deepEqual([rocket.vx, rocket.vy], [vx, vy]);
+  }
+});
+test('dropped troops fall at the Unity step speed and keep walking on landing', () => {
+  const s = settled();
+  s.spawning = true;
+  const plane = s.addPlane(31, config.rightSpawn.y, -1);
+  plane.nextEnemy = STEP;
+  advance(s, STEP);
+  const troop = s.enemies[0], start = troop.y;
+  advance(s, STEP);
+  assert.ok(Math.abs(troop.vy + 11.772) < 1e-8);
+  advance(s, 1 - STEP);
+  assert.ok(Math.abs(troop.y - (start - 11.772)) < 1e-8);
+  advance(s, 0.5);
+  assert.equal(troop.vy, 0);
+  assert.ok(Math.abs(troop.y + 6.752) < 0.001);
+  const landedX = troop.x;
+  advance(s, 0.1);
+  assert.ok(Math.abs(troop.x - (landedX - 0.2)) < 1e-8);
 });
 test('fixed clock produces identical simulation at 30 and 120 rendering fps', () => {
   const run = fps => {
@@ -178,7 +301,7 @@ test('bumping an original artillery assembly fires once per contact', () => {
 test('a two-minute practice run keeps entities bounded and state finite', () => {
   const s = fresh(); s.spawning = true;
   advance(s, 120);
-  assert.ok(s.planes.length <= 5); assert.ok(s.enemies.length <= 24); assert.ok(s.rockets.length <= 24);
+  assert.ok(s.planes.length <= 5); assert.ok(s.enemies.length <= 8); assert.ok(s.rockets.length <= 24);
   for (const number of [s.player.x, s.player.y, s.player.vx, s.player.vy, s.score]) assert.ok(Number.isFinite(number));
   assert.ok(s.hits > 0 || s.returns > 0);
 });

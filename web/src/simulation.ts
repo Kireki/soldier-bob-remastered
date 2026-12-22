@@ -1,3 +1,5 @@
+import { TROOP, clearsTurrets, patrolLimits, troopTurretContact, turnAtPit } from './troop-terrain.ts';
+
 export type Vec = { x: number; y: number };
 export type Polygon = { id: number; name: string; kind: string; points: Vec[] };
 export type WorldConfig = {
@@ -17,11 +19,12 @@ export type GameEvent = ContactEvent | (Vec & { type: 'plane-destroyed'; id: num
 export type Box = Vec & { halfX: number; halfY: number };
 export type Contact = { depth: number; normal: Vec };
 export const STEP = 1 / 120;
-// Saved 1level.unity Rigidbody2D and characterMovement.js values. Unity
-// applies jump and stomp forces for one source tick, independent of STEP.
+const PLANE_SPEED = 5;
+// The original forces act for one Unity tick, independent of STEP.
 const UNITY = {
   step: 0.02, mass: 10, linearDrag: 2, gravity: 9.81, gravityScale: 3,
   speed: 5, jumpForce: 120, stompForce: 4000,
+  rocketSpeedFactor: 6.97, rocketMass: 0.9,
 } as const;
 export const TUNING = {
   axisSensitivity: 3, axisGravity: 3, axisDead: 0.001,
@@ -29,9 +32,12 @@ export const TUNING = {
   gravity: UNITY.gravity * UNITY.gravityScale,
   jumpSpeed: UNITY.jumpForce * 100 * UNITY.step / UNITY.mass,
   stompSpeed: UNITY.stompForce * UNITY.step / UNITY.mass,
+  enemyFallSpeed: TROOP.fallSpeed, troopsPerBank: 4,
   coyote: 0.1, jumpBuffer: 0.12,
   playerHalfX: 0.6, playerHalfY: 0.8, helmetRadius: 0.94, helmetOffsetY: 0.13,
-  rocketSpeed: 22, rocketRadius: 0.18, rocketTipOffset: 2, explosionRadius: 2,
+  // seekPlayer.js applies force proportional to displacement for one Unity tick.
+  rocketLaunchScale: UNITY.rocketSpeedFactor * 5 * UNITY.step / UNITY.rocketMass,
+  rocketRadius: 0.18, rocketTipOffset: 2, explosionRadius: 2,
 } as const;
 const EPS = 1e-8;
 export const dot = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y;
@@ -147,7 +153,9 @@ export class Simulation {
   private randomState: number;
   private seed: number;
   private turretContacts = new Set<number>();
+  private readonly banks: ReturnType<typeof patrolLimits>;
   constructor(config: WorldConfig, seed = 1937) {
+    this.banks = patrolLimits(config.terrain);
     this.config = config; this.seed = seed; this.randomState = seed;
     this.player = { ...config.playerStart, vx: 0, vy: 0, grounded: false, facing: 1, protectedUntil: 0, respawnAt: 0 };
     this.addEnemy(config.enemyStart.x, config.enemyStart.y);
@@ -180,7 +188,7 @@ export class Simulation {
     this.rockets.push(rocket); return rocket;
   }
   playerBox(): Box { return { ...this.player, halfX: TUNING.playerHalfX, halfY: TUNING.playerHalfY }; }
-  enemyBox(enemy: Enemy): Box { return { x: enemy.x, y: enemy.y - 0.05, halfX: 0.55, halfY: 0.4 }; }
+  enemyBox(enemy: Enemy): Box { return { x: enemy.x, y: enemy.y - 0.05, halfX: TROOP.halfX, halfY: 0.4 }; }
   planeBox(plane: Plane): Box {
     const b = this.config.planeBody;
     return { x: plane.x + b.offsetX * -plane.facing, y: plane.y + b.offsetY, halfX: b.halfX, halfY: b.halfY };
@@ -206,12 +214,14 @@ export class Simulation {
     for (const enemy of this.enemies) if (enemy.alive && nearBox(position, this.enemyBox(enemy), 2)) enemy.alive = false;
     for (const plane of this.planes) if (plane.alive && nearBox(position, this.planeBox(plane), 2)) this.destroyPlane(plane);
   }
-  private terrainContact(body: Body, halfX: number, halfY: number): { terrain: Polygon; normal: Vec }[] {
+  private terrainContact(body: Body, halfX: number, halfY: number, previousTroopFoot?: number): { terrain: Polygon; normal: Vec }[] {
     const contacts: { terrain: Polygon; normal: Vec }[] = [];
     for (let pass = 0; pass < 3; pass++) {
       let changed = false;
       for (const terrain of this.config.terrain) {
-        const contact = boxPolygon({ ...body, halfX, halfY }, terrain.points);
+        const contact = previousTroopFoot !== undefined && terrain.kind === 'turret'
+          ? troopTurretContact(terrain, body, previousTroopFoot)
+          : boxPolygon({ ...body, halfX, halfY }, terrain.points);
         if (!contact) continue;
         body.x += contact.normal.x * (contact.depth + 1e-7);
         body.y += contact.normal.y * (contact.depth + 1e-7);
@@ -264,14 +274,16 @@ export class Simulation {
   private moveEnemies(dt: number, previousFoot: number) {
     for (const enemy of this.enemies) {
       if (!enemy.alive) continue;
-      enemy.age += dt; enemy.vx = enemy.facing * 2; enemy.vy = Math.max(-28, enemy.vy - 50 * dt);
+      enemy.age += dt; enemy.vx = enemy.facing * TROOP.speed; enemy.vy = -TUNING.enemyFallSpeed;
+      const previousTroopFoot = enemy.y - TROOP.halfY;
       enemy.x += enemy.vx * dt; enemy.y += enemy.vy * dt;
-      const contacts = this.terrainContact(enemy, 0.55, 0.45);
+      const contacts = this.terrainContact(enemy, TROOP.halfX, TROOP.halfY, previousTroopFoot);
       if (contacts.some(c => Math.abs(c.normal.x) > 0.7)) enemy.facing *= -1;
+      if (contacts.some(c => c.terrain.kind === 'ground' && c.normal.y > 0.6)) turnAtPit(enemy, this.banks);
       if (enemy.y < -15 || enemy.x < -24 || enemy.x > 54) { enemy.alive = false; continue; }
       if (this.player.respawnAt) continue;
-      const top = enemy.y + 0.45, foot = this.player.y - TUNING.playerHalfY;
-      const horizontal = Math.abs(this.player.x - enemy.x) < TUNING.playerHalfX + 0.55;
+      const top = enemy.y + TROOP.halfY, foot = this.player.y - TUNING.playerHalfY;
+      const horizontal = Math.abs(this.player.x - enemy.x) < TUNING.playerHalfX + TROOP.halfX;
       if (horizontal && this.player.vy < 0 && previousFoot >= top - 0.12 && foot <= top && foot > top - 0.65) {
         // The top contact cancels downward motion before the stomp impulse.
         enemy.alive = false; this.player.y = top + TUNING.playerHalfY + 0.01; this.player.vy = TUNING.stompSpeed;
@@ -282,6 +294,28 @@ export class Simulation {
       }
     }
   }
+  private tryDropTroop(plane: Plane, drop: Vec) {
+    const bank = this.banks.find(b => drop.x >= b.minX && drop.x <= b.maxX);
+    if (!bank || !plane.facing) return;
+    const rightward = plane.facing > 0;
+    const entry = rightward ? bank.minX : bank.maxX;
+    const exit = rightward ? bank.maxX : bank.minX;
+    // Stagger successive landings without consuming the plane direction RNG.
+    // There is more room to vary the release on the approach from the pit.
+    const fromPit = bank === (rightward ? this.banks[1] : this.banks[0]);
+    const inset = (0.5 + (plane.id % 5) * 0.125) * (fromPit ? 3 : 1);
+    if (Math.abs(drop.x - entry) < inset) return;
+    const fallTime = (drop.y - TROOP.halfY - bank.y) / TROOP.fallSpeed;
+    const landingX = drop.x + plane.facing * TROOP.speed * fallTime;
+    if (landingX < bank.minX || landingX > bank.maxX) return;
+    if (!clearsTurrets(this.config.terrain, drop.x, drop.y, plane.facing)) return;
+    // Patrolling troops can survive indefinitely on an unattended bank.
+    // Count falling troops too and skip this bank for the rest of the pass.
+    plane.nextEnemy = plane.age + Math.abs(exit - drop.x) / PLANE_SPEED;
+    const midpoint = (this.banks[0].maxX + this.banks[1].minX) / 2;
+    const sameBank = this.enemies.filter(e => e.alive && (e.x < midpoint) === (drop.x < midpoint));
+    if (sameBank.length < TUNING.troopsPerBank) this.addEnemy(drop.x, drop.y).facing = plane.facing;
+  }
   private movePlanes(dt: number) {
     if (this.spawning && this.time >= this.nextPlane) {
       const facing = this.random() < 0.5 ? 1 : -1;
@@ -290,14 +324,14 @@ export class Simulation {
     }
     for (const plane of this.planes) {
       if (!plane.alive) continue;
-      plane.age += dt; plane.x += plane.facing * 5 * dt;
+      plane.age += dt; plane.x += plane.facing * PLANE_SPEED * dt;
       if (plane.x < -30 || plane.x > 60) { plane.alive = false; continue; }
       if (!this.spawning) continue;
       const drop = { x: plane.x + plane.facing * 2.8377, y: plane.y - 2.2107 };
-      if (plane.age >= plane.nextEnemy) { this.addEnemy(drop.x, drop.y); plane.nextEnemy += 9; }
+      if (plane.age >= plane.nextEnemy) this.tryDropTroop(plane, drop);
       if (plane.age >= plane.nextRocket) {
-        const direction = unit({ x: this.player.x - drop.x, y: this.player.y - 2 - drop.y });
-        this.addRocket(drop.x, drop.y, direction.x * TUNING.rocketSpeed, direction.y * TUNING.rocketSpeed);
+        const dx = this.player.x - drop.x, dy = this.player.y - 2 - drop.y;
+        this.addRocket(drop.x, drop.y, dx * TUNING.rocketLaunchScale, dy * TUNING.rocketLaunchScale);
         plane.nextRocket += 3;
       }
     }

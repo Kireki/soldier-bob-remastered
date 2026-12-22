@@ -40,11 +40,14 @@ Bob's movement uses the [saved scene and input settings](BASELINE_SPEC.md#input-
 | Ground contact | Convex source polygons; only normals with upward component above 0.6 establish grounded state. |
 | Player terrain/body proxy | Axis-aligned half-width 0.6, half-height 0.8. |
 | Helmet | Upper half of a radius-0.94 dome centered 0.13 units above Bob's root. |
-| Rocket | Launch-time aim at Bob minus 2 vertical units; fixed speed 22 units/s; swept radius-0.18 contact at a nose offset of 2 units. |
+| Rocket | Aircraft aim once at a point 2 units below Bob. The original launch force gives each velocity component its corresponding displacement × (6.97 × 5 × 0.02 / 0.9). Free flight to the original aim point takes about 1.29 s. The swept nose can hit sooner. |
+| Troop | Troops walk at 2 units/s. The original script resets vertical velocity each physics tick, giving a constant fall speed of 9.81 × 60 × 0.02 = 11.772 units/s until contact. |
+| Patrol | Troops turn on flat ground with their leading foot about 0.15 units back from each curve. They can walk off either side of a turret. Bob still uses solid turret collisions. |
 | Return | Reflect against the contact normal without speed gain; one return bonus per rocket. The outgoing missile follows its updated direction visually. |
 | Stomp | Landing on the enemy top cancels the fall, then the original 4,000 force over 0.02 s launches Bob upward at 8 units/s. |
 | Practice hit | Hide for 0.4 s, reset to the original safe starting point with zero velocity, protect for 2 s. |
-| Spawns | Aircraft after 2 s then every 5 s; each plane drops an enemy after 1 s then every 9 s, and rockets after 2 s then every 3 s. |
+| Spawns | Aircraft arrive after 2 s and every 5 s thereafter. Each fires its first rocket after 2 s and repeats every 3 s. |
+| Troop drops | Starting at age 1 s, each aircraft looks for a clear drop over each bank. Troops drift with the flight direction. The projected fall must clear the turret and land on flat ground. Each bank holds up to four troops, including those in the air. |
 | Artillery | Bump a site once per new contact episode; upward shot speed 25 units/s; each shot damages the struck plane once. |
 
 The movement model assumes each 50 Hz Unity tick retains 96% of velocity after forces. Fractional steps reproduce that decay at 120 Hz, with keyboard input sampled each step. A standing jump rises 4.65 units, peaks after 0.475 s and lands after 1.18 s on level ground. After a half-second run from rest, Bob reaches 11.71 units/s. On a long flat surface he coasts another 8.16 units in the first second after release. Contact friction, sleeping and slider joints are not simulated. Artillery sites use fixed collision surfaces.
@@ -73,7 +76,7 @@ Results for this delivery:
 | Check | Result |
 | --- | --- |
 | TypeScript and production build | Pass |
-| Simulation tests | 23 pass, including the 50 Hz movement comparison, jump arc, reversals, steering reset, gap traversal in both directions, contacts, scoring, spawn schedules and a two-minute bounded-state run. |
+| Simulation tests | 29 pass, including movement, gap traversal, contacts, scoring, spawn schedules, distance-based rockets, both flight directions, turret exits, pit turnarounds, troop limits and a two-minute practice run. |
 | Render-rate independence | Equal simulated outcomes at 30 and 120 rendering frames/s. |
 | Long-frame protection | A 10-second frame gap advances at most six fixed steps, with pause resetting carry. |
 | Development browser | Chrome 158.0.8127.89: real keyboard movement/jump, pause/resume, blur/input clearing, restart, natural spawning, and controlled collision scenarios pass. |
