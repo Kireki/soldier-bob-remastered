@@ -5,6 +5,8 @@ import type { Actor, Difficulty, GameEvent, Rocket, WorldConfig } from './simula
 import { actorSheets, ANIMATION_SPEED, combine, cycleFrame, oneUp, sampleAnimation, scenery, terrain, TROOP_HEIGHT_SCALE, turretFrame, water } from './art.ts';
 import { burstFrame, impactBurst, PixelFeedback, planeBursts, type PlaneBurst } from './feedback.ts';
 import { mixExplosion } from './explosion-mix.ts';
+import { isMobile, LandscapePrompt } from './mobile.ts';
+import { TouchControls } from './touch-controls.ts';
 import './style.css';
 
 type Frame = { name: string; rect: { x: number; y: number; width: number; height: number }; width: number; height: number; centerX: number; centerY: number };
@@ -61,6 +63,8 @@ class Field extends Phaser.Scene {
   private clock = new FixedClock();
   private held = new Set<string>();
   private jumpQueued = false;
+  private touch?: TouchControls;
+  private orientation?: LandscapePrompt;
   private images = new Map<number, Phaser.GameObjects.Image>();
   private rocketMotion = new WeakMap<Rocket, { launchAngle: number; spin?: { start: number; rate: number } }>();
   private classicEntry = document.documentElement.classList.contains('classic-loading');
@@ -111,6 +115,7 @@ class Field extends Phaser.Scene {
       dom('loading').hidden = true;
       dom<HTMLButtonElement>('start-button').disabled = false;
       dom('start-screen').hidden = false;
+      if (isMobile) this.orientation = new LandscapePrompt(() => this.pauseIfPlaying());
       this.syncMusic();
     };
     const showError = (file: Phaser.Loader.File) => {
@@ -241,6 +246,7 @@ class Field extends Phaser.Scene {
     const restart = () => this.resetRun('playing');
     const exit = () => this.resetRun('menu');
     const keydown = (event: KeyboardEvent) => {
+      if (this.orientation?.blocked) return;
       if (this.screen === 'menu') {
         if (!picker.hidden && event.code === 'Escape') {
           event.preventDefault();
@@ -274,10 +280,18 @@ class Field extends Phaser.Scene {
       if (['Space', 'KeyW', 'ArrowUp'].includes(event.code)) this.jumpQueued = true;
     };
     const keyup = (event: KeyboardEvent) => this.held.delete(event.code);
-    const blur = () => { if (this.screen === 'playing') this.showScreen('paused'); };
-    const visibility = () => { if (document.hidden) blur(); };
+    const pause = () => this.pauseIfPlaying();
+    const visibility = () => { if (document.hidden) pause(); };
     const controls = new AbortController();
     const options = { signal: controls.signal };
+    if (isMobile) {
+      this.touch = new TouchControls(dom('field'));
+      dom('touch-pause').hidden = dom('touch-help').hidden = false;
+      dom('keyboard-help').hidden = true;
+      dom('resume-button').querySelector('kbd')!.hidden = true;
+      dom('game').setAttribute('aria-label', dom('touch-help').textContent!);
+      dom('touch-pause').addEventListener('click', pause, options);
+    }
     start.addEventListener('click', () => {
       if (this.classicEntry) {
         document.documentElement.classList.remove('classic-loading');
@@ -317,10 +331,12 @@ class Field extends Phaser.Scene {
     dom('art-button').addEventListener('click', () => setArtwork(!this.upgraded), options);
     dom('effects-button').addEventListener('click', effects, options);
     window.addEventListener('keydown', keydown, options); window.addEventListener('keyup', keyup, options);
-    window.addEventListener('blur', blur, options); document.addEventListener('visibilitychange', visibility, options);
+    window.addEventListener('blur', pause, options); document.addEventListener('visibilitychange', visibility, options);
     this.game.canvas.tabIndex = 0;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       controls.abort();
+      this.touch?.destroy();
+      this.orientation?.destroy();
       this.music?.destroy(); delete window.__soldierBob;
     });
     if (import.meta.env.DEV) window.__soldierBob = {
@@ -384,10 +400,14 @@ class Field extends Phaser.Scene {
     if (this.music.isPaused) this.music.resume();
     else if (!this.music.isPlaying) this.music.play();
   }
+  private pauseIfPlaying() {
+    if (this.screen === 'playing') this.showScreen('paused');
+  }
   private showScreen(screen: Screen) {
     const previous = this.screen;
     this.screen = screen;
     this.clock.reset(); this.held.clear(); this.jumpQueued = false;
+    this.touch?.setActive(screen === 'playing');
     dom('splash').hidden = dom('start-screen').hidden = screen !== 'menu';
     dom('difficulty-screen').hidden = true;
     dom('field').inert = screen === 'menu';
@@ -398,11 +418,12 @@ class Field extends Phaser.Scene {
 
     if (this.classicEntry && screen === 'menu') {
       this.classicEntry = false;
+      document.querySelectorAll<HTMLMetaElement>('meta[data-default]').forEach(tag => {
+        tag.content = tag.dataset.default!;
+      });
       const url = new URL(location.href);
-      if (url.searchParams.has('classic')) {
-        url.searchParams.delete('classic');
-        history.replaceState(history.state, '', url);
-      }
+      url.pathname = new URL('./', url).pathname;
+      history.replaceState(history.state, '', url);
     }
 
     if ((screen === 'paused' || (previous === 'paused' && screen === 'playing')) && this.cache.audio.exists('pause.mp3')) {
@@ -570,7 +591,7 @@ class Field extends Phaser.Scene {
     if (this.screen !== 'playing' || this.manual) return;
     this.clock.advance(delta / 1000, () => {
       const move = Number(this.held.has('KeyD') || this.held.has('ArrowRight')) - Number(this.held.has('KeyA') || this.held.has('ArrowLeft'));
-      this.world.step(STEP, { move, jump: this.jumpQueued });
+      this.world.step(STEP, { move: this.touch?.move || move, jump: this.touch?.consumeJump() || this.jumpQueued });
       this.jumpQueued = false;
       this.processEvents(this.world.drainEvents());
     });

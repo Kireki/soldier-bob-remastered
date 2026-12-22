@@ -1,0 +1,11 @@
+#landscape-prompt {
+  width: min(90vw, 440px); max-width: none; color: #cad7cc;
+  padding: clamp(20px, 7vw, 32px) clamp(12px, 4vw, 20px);
+}
+#landscape-prompt::backdrop { background: #0c1923e6 }
+#landscape-prompt svg {
+  display: block; width: min(32vw, 128px); margin: 0 auto 22px;
+  image-rendering: pixelated; filter: drop-shadow(0 4px #102328);
+}
+#landscape-title { font-size: clamp(14px, 4.1vw, 21px); margin-bottom: 12px }
+#landscape-hint { margin: 0; font: bold 16px/1.35 Arial, sans-serif }

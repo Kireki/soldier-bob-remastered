@@ -6,11 +6,15 @@
     <meta name="description" content="Soldier Bob: run, jump, and send enemy rockets back with your helmet." />
     <meta name="theme-color" content="#182326" />
     <title>Soldier Bob</title>
-    <script>
-      if (new URLSearchParams(location.search).has('classic')) {
-        document.documentElement.classList.add('classic-loading');
-      }
-    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Soldier Bob Remastered" data-classic="Soldier Bob Classic" />
+    <meta property="og:description" content="Run, jump, and bounce enemy rockets back at planes with your helmet." />
+    <meta property="og:url" content="https://kireki.github.io/soldier-bob-remastered/" data-classic="https://kireki.github.io/soldier-bob-remastered/classic.html" />
+    <meta property="og:image" content="https://kireki.github.io/soldier-bob-remastered/share/remastered.png" data-classic="https://kireki.github.io/soldier-bob-remastered/assets/Visual/splash.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
+    <meta property="og:image:alt" content="Soldier Bob beneath a winged star over a pine forest at sunset." data-classic="The original Soldier Bob splash screen." />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- The first paint must work without the game bundle, fonts or asset server. -->
     <style>
       body { margin: 0; overflow: hidden; background: #182326 }
@@ -104,7 +108,7 @@
         .classic-loading #splash .readout { margin: 0; letter-spacing: 0 }
       }
     </style>
-    <link rel="icon" type="image/png" href="/assets/Visual/ICON.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   </head>
   <body>
     <div id="splash" aria-label="Soldier Bob" role="region">
@@ -203,7 +207,8 @@
           <h2 id="how-title" tabindex="-1" autofocus>How to play</h2>
           <button id="back-button" type="button">Back</button>
         </header>
-        <dl class="plan-keys">
+        <p id="touch-help" class="plan-keys" hidden>Hold the left or right edge to move. Tap Jump at the bottom, or pause at the top center.</p>
+        <dl id="keyboard-help" class="plan-keys">
           <div><dt>Move</dt><dd><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd></dd></div>
           <div><dt>Jump</dt><dd><kbd>Space</kbd> or <kbd>W</kbd> or <kbd>↑</kbd></dd></div>
           <div><dt>Pause / resume</dt><dd><kbd>Esc</kbd></dd></div>
@@ -295,6 +300,7 @@
     <main id="field" inert aria-label="Soldier Bob game">
       <div id="game" role="application" aria-label="Game field. Move with A and D or arrow keys. Jump with Space. Escape pauses."></div>
       <div id="hud" aria-label="Game information">
+        <button id="touch-pause" type="button" aria-label="Pause" hidden></button>
         <div class="readout"><span id="health-label">Grit</span><div id="grit" role="img" aria-label="Grit: 3 of 3"></div></div>
         <div class="readout"><span>Score</span><strong id="score">000000</strong></div>
       </div>

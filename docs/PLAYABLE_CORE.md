@@ -93,6 +93,6 @@ Results for this delivery:
 
 The provisional desktop review viewport is 1280×720, with a target of 60 rendered frames/s and a fixed 120 Hz model. This pass verifies logical behavior at differing frame rates; it does not claim a native-hardware rendering benchmark. Current uncompressed static build size is about 3.36 MiB, within a provisional 5 MiB review budget. Phaser's separate runtime chunk is about 1.37 MB uncompressed / 357 kB gzip and triggers Vite's default 500 kB chunk warning; the build succeeds. Further payload/performance work belongs to release hardening.
 
-Firefox and Safari, real-hardware performance, and extended human feel testing remain for later validation. Mobile input is not implemented. Saving settings and personal best scores between sessions remains future work. No site has been published.
+Firefox and Safari, real-hardware performance, and extended human feel testing remain for later validation. Mobile browsers use landscape touch controls with simultaneous movement and jumping. Saving settings and personal best scores between sessions remains future work. No site has been published.
 
 The next review should settle whether movement, return angles, and collision forgiveness feel right at the captured arena scale. Those decisions precede the stage 3 visual slice.

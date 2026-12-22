@@ -1,6 +1,6 @@
 # Soldier Bob
 
-A desktop browser remake of the original Soldier Bob. The current build adds the stage 3 visual slice to the practice core: upgraded Bob, Gumbo, skull aircraft, rockets, layered scenery, animated water, and impact feedback. Platforming, stomps, automatic helmet returns, aircraft drops, artillery, and the original arena geometry remain the playable foundation.
+A desktop and mobile browser remake of the original Soldier Bob. The current build adds the stage 3 visual slice to the practice core: upgraded Bob, Gumbo, skull aircraft, rockets, layered scenery, animated water, and impact feedback. Platforming, stomps, automatic helmet returns, aircraft drops, artillery, and the original arena geometry remain the playable foundation.
 
 ## Run locally
 
@@ -17,7 +17,9 @@ Choose your graphics on the title screen. Press **Start**, then select **Modern*
 
 The Classic splash plays the original MIDI arrangement. Returning to the main menu switches back to the **Last Light** remix in either graphics mode. If the browser blocks autoplay, click the title artwork to hear the music before starting. During a run, **Remastered** graphics use the new level soundtrack and **Classic** graphics use the original music. Jump, landing, 1UP and turret sounds also follow the graphics setting, independently of difficulty.
 
-Open [`/?classic`](http://127.0.0.1:5173/?classic) for the original splash. When loading finishes, press **Start** or **Enter** to play with Classic rules and sprites. The pause menu for this shortcut has Resume, Restart, Exit to menu and Sound. Retries keep `?classic` and the compact pause menu. **Exit to menu** clears `?classic` and restores the full pause menu for subsequent runs.
+Open [`/classic.html`](http://127.0.0.1:5173/classic.html) for the original splash. When loading finishes, press **Start** or **Enter** to play with Classic rules and sprites. The pause menu for this shortcut has Resume, Restart, Exit to menu and Sound. Retries keep `classic.html` and the compact pause menu. **Exit to menu** returns to the main URL and restores the full pause menu for subsequent runs.
+
+On phones and tablets, rotate to landscape after loading. Hold either edge to move and tap the bottom center to jump. You can use both at once. Tap the pause icon at the top center to open the menu. Rotating to portrait during play pauses the run.
 
 | Control | Action |
 | --- | --- |
@@ -62,7 +64,7 @@ The [Pages workflow](.github/workflows/pages.yml) runs manually on `main`. It in
 2. In [Settings → Pages](https://github.com/Kireki/soldier-bob-remastered/settings/pages), select **GitHub Actions** as the publishing source. [GitHub requires a qualifying plan for private repositories](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). The published game and its assets will be public even if the repository stays private.
 3. Open [Actions → Publish to GitHub Pages](https://github.com/Kireki/soldier-bob-remastered/actions/workflows/pages.yml), select **Run workflow** on `main`, and follow the deployment URL in the run summary. Repeat this step for each release.
 
-The expected project URL is `https://kireki.github.io/soldier-bob-remastered/`. Append `?classic` for direct Classic play or `art-review.html` for the art reference. The production portion of `npm run test:browser` checks all three under the project path.
+The expected project URL is `https://kireki.github.io/soldier-bob-remastered/`. Share the main URL for the sunset title card or append `classic.html` for the original splash and direct Classic play. Both HTML pages point to the same game bundle. The art reference is at `art-review.html`. The production portion of `npm run test:browser` checks all three under the project path.
 
 ## Project references
 

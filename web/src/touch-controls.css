@@ -1,0 +1,39 @@
+/* Keep the controls within thumb reach even when the arena is letterboxed. */
+#touch-controls {
+  position: fixed; inset: 0; z-index: 3; pointer-events: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The transparent button is the hit area. Only its smaller face is painted. */
+#touch-controls button {
+  position: absolute; bottom: 0; width: 24%; height: 80%; padding: 0;
+  display: flex; align-items: center; border: none; background: transparent;
+  pointer-events: auto; touch-action: none; appearance: none;
+}
+#touch-controls #touch-left {
+  left: 0; padding-left: max(2.5vw, env(safe-area-inset-left, 0px));
+}
+#touch-controls #touch-right {
+  right: 0; justify-content: flex-end; padding-right: max(2.5vw, env(safe-area-inset-right, 0px));
+}
+#touch-controls #touch-jump {
+  left: 24%; width: 52%; height: max(90px, 32%); justify-content: center; align-items: end;
+  padding-bottom: max(3svh, env(safe-area-inset-bottom, 0px));
+}
+#touch-controls span {
+  pointer-events: none; display: flex; align-items: center; justify-content: center;
+  width: clamp(54px, 17svh, 84px); aspect-ratio: 1;
+  color: #fff0bd; background: #1c3033; opacity: .58; border: 2px solid currentColor;
+  box-shadow: 0 0 0 2px #102328, 0 5px #102328, inset 0 3px #627976, inset 0 -3px #14242b;
+}
+#touch-controls svg { width: 58%; shape-rendering: crispEdges }
+#touch-right svg { transform: rotate(180deg) }
+#touch-controls #touch-jump span {
+  width: min(36vw, 410px); height: clamp(40px, 11svh, 60px); aspect-ratio: auto; gap: .6em;
+  font: clamp(14px, 4svh, 20px)/1 BobPixel, monospace; text-transform: uppercase;
+}
+#touch-controls #touch-jump svg { width: 1.4em; transform: rotate(90deg) }
+#touch-controls [aria-pressed="true"] span {
+  opacity: .83; transform: translateY(3px); color: #202c30; background: #f3bb5f;
+  box-shadow: inset 0 3px #ffe6a3, inset 0 -3px #ba7933;
+}

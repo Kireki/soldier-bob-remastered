@@ -14,7 +14,7 @@ Run `npm run dev`, then open the printed Local URL. The title screen defaults to
 
 The initial HTML includes the splash styles, pixel landscape, title and Bob’s seven-frame march. On fast connections, Bob crosses the bar over 1.2 seconds and the full bar stays visible for another 150 ms. Time spent loading the game counts toward that minimum. The bar never runs ahead of the assets, and the menu waits for the first game frame. Reduced motion keeps Bob still and skips the minimum display time.
 
-On narrow screens the landscape crops from the left to preserve the proportions of the trees and sun. The `?classic` shortcut loads the original Unity splash. Its progress bar gives way to a single **Start** button that launches Classic graphics and rules. Only that shortcut requests the original splash. Its [compact pause menu](visual-upgrade/reference/classic-pause.png) keeps Sound and the three run actions. Both difficulties retain all pause settings on a normal launch.
+On narrow screens the landscape crops from the left to preserve the proportions of the trees and sun. The `classic.html` shortcut loads the original Unity splash. Its progress bar gives way to a single **Start** button that launches Classic graphics and rules. Only that shortcut requests the original splash. Its [compact pause menu](visual-upgrade/reference/classic-pause.png) keeps Sound and the three run actions. Both difficulties retain all pause settings on a normal launch.
 
 [Loading screen](visual-upgrade/reference/loading.png) · [Classic loader](visual-upgrade/reference/classic-loader.png) · [How to play with Remastered graphics](visual-upgrade/reference/how-to-play.png) · [How to play with Classic graphics](visual-upgrade/reference/classic-guide.png)
 
@@ -113,4 +113,4 @@ Commands: `npm test`, `npm run build`, then `npm run test:browser` with the deve
 
 Phaser uses one texture per WebGL batch. The previous multi-texture shader dropped parts of rotated rockets in Chrome with SwiftShader. Single-texture batches kept the complete rocket visible across the sampled flight path. This can increase draw calls when the scene switches textures.
 
-The slice has been visually inspected in Chrome. Human judgment of the final art direction, movement feel and dense combat readability is still needed. Firefox, Safari, hardware performance, remaining artwork, persistent settings, final balance and mobile remain in their roadmap stages. No site has been published.
+The slice has been visually inspected in Chrome. Human judgment of the final art direction, movement feel and dense combat readability is still needed. Firefox, Safari, hardware performance, remaining artwork, persistent settings, final balance and mobile hardware testing remain in their roadmap stages. No site has been published.

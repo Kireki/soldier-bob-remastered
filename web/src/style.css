@@ -19,6 +19,18 @@ kbd { white-space: nowrap; box-shadow: 0 2px #0f1919 }
   min-height: calc(4 * var(--unit)); padding: calc(.5 * var(--unit)) calc(1.2 * var(--unit));
   background: #1c3033ed; border-top: 3px solid #aec269; box-shadow: 0 3px #14242b55;
 }
+#touch-pause {
+  position: absolute; top: -4px; left: 50%; transform: translateX(-50%);
+  width: 52px; height: 48px; display: grid; place-items: center;
+  border: none; background: transparent; pointer-events: auto;
+}
+#touch-pause::before {
+  content: ""; width: 32px; height: 30px; opacity: .7;
+  background: linear-gradient(to right, #fff0bd 5px, transparent 5px 10px, #fff0bd 10px)
+    center / 15px 16px no-repeat #1c3033;
+  box-shadow: 0 3px #14242b, inset 0 2px #627976;
+}
+#touch-help { display: block; line-height: 1.4 }
 #hud .readout > span, #result {
   font: bold clamp(10px, var(--unit), 16px)/1.2 'Courier New', monospace;
   text-transform: uppercase; letter-spacing: .14em; color: #cdd9ba;

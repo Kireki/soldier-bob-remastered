@@ -643,19 +643,19 @@ try {
   await openPicker('classic'); await click('difficulty-modern'); await checkFreshRun();
   assert.equal((await api('snapshot()')).difficulty, 'modern');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: devURL + '?classic&source=test#play' });
-  await wait('location.search === "?classic&source=test" && document.getElementById("start-button")?.offsetWidth > 0');
+  await send('Page.navigate', { url: devURL + 'classic.html?source=test#play' });
+  await wait('location.pathname.endsWith("/classic.html") && location.search === "?source=test" && document.getElementById("start-button")?.offsetWidth > 0');
   await checkMusic('menu-classic.mp3');
   await evaluate('document.fonts.ready');
-  await screenshot('classic-start-mobile', 390, 844);
+  await screenshot('classic-start-narrow', 390, 844);
   await key('Enter', true); await key('Enter', false);
   await checkMusic('bgm.mp3');
   assert.equal((await api('snapshot()')).difficulty, 'classic');
-  assert.equal(await evaluate('location.search'), '?classic&source=test');
+  assert.equal(await evaluate('location.href'), devURL + 'classic.html?source=test#play');
   await depleteGrit();
-  assert.equal(await evaluate('location.href'), devURL + '?classic&source=test#play', 'Game over keeps the Classic shortcut');
+  assert.equal(await evaluate('location.href'), devURL + 'classic.html?source=test#play', 'Game over keeps the Classic shortcut');
   await click('retry-button'); await checkFreshRun();
-  assert.equal(await evaluate('location.href'), devURL + '?classic&source=test#play', 'Retry keeps the Classic shortcut');
+  assert.equal(await evaluate('location.href'), devURL + 'classic.html?source=test#play', 'Retry keeps the Classic shortcut');
   await escape();
   assert.ok(await evaluate('Array.from(document.querySelectorAll("#pause-screen .visual-setting")).every(row => !row.offsetWidth)'),
     'Retry keeps the compact pause menu');
@@ -697,6 +697,17 @@ try {
   });
   await new Promise(resolve => production.listen(0, '127.0.0.1', resolve));
   const productionURL = `http://127.0.0.1:${production.address().port}${projectPath}`;
+  // Read the raw HTML as a social crawler would, without running JavaScript.
+  const pagesURL = 'https://kireki.github.io' + projectPath;
+  for (const [page, image] of [['', 'share/remastered.png'], ['classic.html', 'assets/Visual/splash.png']]) {
+    const html = await (await fetch(productionURL + page)).text();
+    assert.ok(html.includes(`property="og:url" content="${pagesURL + page}"`));
+    assert.ok(html.includes(`property="og:image" content="${pagesURL + image}"`));
+    assert.ok(html.includes('name="twitter:card" content="summary_large_image"'));
+    assert.match(html, /rel="icon"[^>]*href="\.\/favicon\.png"/);
+    const png = await readFile(path.join(root, 'dist', image));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1280, 720]);
+  }
   await send('Page.navigate', { url: productionURL }); await send('Page.bringToFront');
   await wait('document.getElementById("splash") && document.getElementById("field")?.inert');
   assert.equal(await evaluate('getComputedStyle(document.getElementById("field")).visibility'), 'hidden');
@@ -740,8 +751,8 @@ try {
   // Hold back audio so we can inspect the Classic loader before Start appears.
   await send('Network.setCacheDisabled', { cacheDisabled: true });
   audio = Promise.withResolvers();
-  await send('Page.navigate', { url: productionURL + '?classic' });
-  await wait('location.search === "?classic" && document.documentElement.classList.contains("classic-loading") && document.querySelector("#loading")?.offsetWidth > 0');
+  await send('Page.navigate', { url: productionURL + 'classic.html' });
+  await wait('location.pathname.endsWith("/classic.html") && document.documentElement.classList.contains("classic-loading") && document.querySelector("#loading")?.offsetWidth > 0');
   await wait(hasClassicSplash + ' && ' + loaded + ' >= 70');
   assert.ok(await evaluate('document.getElementById("start-screen").hidden && document.getElementById("field").inert'));
   await screenshot('classic-loader');
@@ -762,12 +773,13 @@ try {
     ['resume-button', 'restart-button', 'exit-button', 'sound-button'], 'Direct Classic launch keeps only sound and run actions');
   assert.ok(await evaluate('Array.from(document.querySelectorAll("#pause-screen .visual-setting")).every(row => !row.offsetWidth)'));
   await screenshot('classic-pause');
-  assert.equal(await evaluate('location.search'), '?classic', 'Pausing keeps the Classic shortcut');
+  assert.equal(await evaluate('location.href'), productionURL + 'classic.html', 'Pausing keeps the Classic shortcut');
   await click('sound-button');
   assert.equal(await evaluate('document.getElementById("sound-button").textContent'), 'Off');
   await click('exit-button');
   await wait('document.getElementById("start-button").offsetWidth > 0 && !document.documentElement.classList.contains("classic-loading")');
   assert.equal(await evaluate('location.href'), productionURL, 'Exiting to the menu clears the Classic shortcut');
+  assert.equal(await evaluate(`document.querySelector('meta[property="og:url"]').content`), pagesURL);
   assert.ok(await evaluate('document.getElementById("graphics-classic").checked'));
   await wait('performance.getEntriesByType("resource").some(r => r.name.endsWith("/menu.mp3"))');
   await openPicker('classic'); await click('difficulty-modern'); await escape();
@@ -812,7 +824,55 @@ try {
   assert.ok(await evaluate(`${enlargedBob}.toDataURL() === ${bobCanvas}.toDataURL()`), 'Enlarged Bob matches gameplay preview');
   assert.deepEqual(errors, [], 'No production browser exceptions');
   assert.deepEqual(failedRequests, [], 'No failed production asset requests');
-  console.log(JSON.stringify({ result: 'pass', browser: browserVersion.product, checks: ['splash and main menu', 'menu music and graphics-based level music', 'battle plan sprites in both graphics modes', 'how to play and keyboard navigation', 'independent difficulty and graphics', 'Classic lives and 1UP artwork', 'classic loader and direct start', 'keyboard movement', 'jump', 'pause settings and exit', 'score and Grit HUD', 'sequential Grit recovery and pause', 'zero Grit, game over, retry and exit', 'blur and held-input reset', 'deflection and plane destruction', 'stomp', 'body damage', 'restart', 'natural spawning', 'art comparison preserves state and bounds', 'return sparks and expiry', 'reduced effects', 'restart effect cleanup', 'presentation pause', 'production load', 'production debug exclusion', 'production reference and animation'], snapshots: { returned, stomped, hit }, screenshots: output }, null, 2));
+
+  // Mobile controls are UA-specific. A narrow desktop window above still uses the keyboard.
+  await send('Network.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  const rotate = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+  const touch = (type, ...touchPoints) => send('Input.dispatchTouchEvent', { type, touchPoints });
+  const promptOpen = 'document.querySelector("#landscape-prompt")?.open';
+  await rotate(390, 844);
+  await send('Page.navigate', { url: devURL });
+  await wait('document.querySelector("#loading")?.offsetWidth > 0');
+  assert.ok(!await evaluate(promptOpen), 'The landscape prompt waits for loading');
+  await wait(promptOpen);
+  assert.ok(await evaluate('document.querySelector("#loading").hidden'));
+  await screenshot('mobile-portrait', 390, 844);
+  await escape();
+  assert.ok(await evaluate(promptOpen), 'Escape cannot dismiss the orientation requirement');
+  await rotate(844, 390);
+  await wait('!' + promptOpen);
+  await click('how-button');
+  assert.ok(await evaluate('document.querySelector("#touch-help").offsetWidth && !document.querySelector("#keyboard-help").offsetWidth'));
+  await click('back-button');
+  await click('start-button'); await click('difficulty-modern');
+  await wait('document.querySelector("#touch-controls")?.offsetWidth > 0');
+  await api('scenario("movement")'); await api('advance(0.5)'); await api('live()');
+  await screenshot('mobile-controls', 844, 390);
+  // Hit outside the painted faces, then jump without releasing the direction.
+  const rightFinger = { id: 1, x: 690, y: 170 };
+  await touch('touchStart', rightFinger);
+  await wait('window.__soldierBob.snapshot().player.vx > 1');
+  await touch('touchStart', rightFinger, { id: 2, x: 422, y: 302 });
+  await wait('window.__soldierBob.snapshot().player.vy > 0');
+  await touch('touchCancel');
+  assert.equal(await evaluate('document.querySelectorAll("#touch-controls [aria-pressed=true]").length'), 0);
+  await touch('touchStart', { id: 3, x: 150, y: 195 });
+  await wait('window.__soldierBob.snapshot().player.vx < 0');
+  await rotate(390, 844);
+  await wait(promptOpen);
+  await touch('touchEnd');
+  assert.ok((await api('snapshot()')).paused);
+  await rotate(844, 390);
+  await wait('!' + promptOpen);
+  await click('resume-button');
+  assert.equal(await evaluate('document.querySelectorAll("#touch-controls [aria-pressed=true]").length'), 0);
+  await click('touch-pause');
+  assert.ok((await api('snapshot()')).paused);
+  assert.deepEqual(errors, [], 'No mobile browser exceptions');
+  assert.deepEqual(failedRequests, [], 'No failed mobile asset requests');
+  console.log(JSON.stringify({ result: 'pass', browser: browserVersion.product, checks: ['shared favicon and social cards', 'mobile orientation and pause', 'multitouch movement and jump', 'splash and main menu', 'menu music and graphics-based level music', 'battle plan sprites in both graphics modes', 'how to play and keyboard navigation', 'independent difficulty and graphics', 'Classic lives and 1UP artwork', 'classic loader and direct start', 'keyboard movement', 'jump', 'pause settings and exit', 'score and Grit HUD', 'sequential Grit recovery and pause', 'zero Grit, game over, retry and exit', 'blur and held-input reset', 'deflection and plane destruction', 'stomp', 'body damage', 'restart', 'natural spawning', 'art comparison preserves state and bounds', 'return sparks and expiry', 'reduced effects', 'restart effect cleanup', 'presentation pause', 'production load', 'production debug exclusion', 'production reference and animation'], snapshots: { returned, stomped, hit }, screenshots: output }, null, 2));
   await request('Browser.close').catch(() => {});
 } finally {
   socket?.close();
